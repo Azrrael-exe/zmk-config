@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lily58 layout editor</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { margin: 1.5rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
+  #tabs button[aria-pressed="true"] { font-weight: bold; outline: 2px solid Highlight; }
+  #board { display: grid; grid-template-columns: repeat(14, 4.4rem); grid-auto-rows: 3.6rem; gap: .35rem; margin: 1rem 0; }
+  .key { border: 1px solid GrayText; border-radius: .4rem; padding: .15rem; display: flex; align-items: center;
+         justify-content: center; text-align: center; font-size: .8rem; overflow-wrap: anywhere; cursor: pointer;
+         user-select: none; background: Canvas; }
+  .key.dim { color: GrayText; }
+  .key.selected { outline: 3px solid Highlight; }
+  .key.over { background: Highlight; color: HighlightText; }
+  #status.error { color: #d33; }
+</style>
+</head>
+<body>
+<h1>Lily58 layout editor</h1>
+<p>Editing <strong id="source"></strong> <span id="dirty"></span></p>
+
+<div class="bar" id="tabs"></div>
+<div class="bar">
+  <input id="layer-name" placeholder="layer name" size="12" aria-label="Layer name">
+  <button id="add-layer">Add layer</button>
+  <button id="rename-layer">Rename current</button>
+  <button id="delete-layer">Delete current</button>
+</div>
+
+<div id="board"></div>
+
+<div class="bar">
+  <label for="binding">Key <span id="key-pos">—</span></label>
+  <input id="binding" list="keycodes" size="30" placeholder="click a key, then pick or type a binding">
+  <button id="set">Set</button>
+  <datalist id="keycodes"></datalist>
+</div>
+
+<div class="bar">
+  <button id="open-keymap">Open keymap</button>
+  <select id="variants" aria-label="Variants"></select>
+  <button id="open-variant">Open variant</button>
+  <input id="variant-name" placeholder="variant name" size="14" aria-label="Variant name">
+  <button id="save-variant">Save variant</button>
+  <button id="apply">Apply to keyboard</button>
+</div>
+<p id="status" role="status"></p>
+
+<script type="module">
+import { GRID, parse, serialize, addLayer, renameLayer, deleteLayer } from '/keymap.js';
+
+const $ = (id) => document.getElementById(id);
+const KEYMAP = 'config/lily58.keymap';
+const KEYCODES = [
+  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', ...Array.from({ length: 10 }, (_, i) => `N${i}`),
+  ...Array.from({ length: 24 }, (_, i) => `F${i + 1}`),
+  'ESC', 'TAB', 'SPACE', 'RET', 'BSPC', 'DEL', 'CAPS', 'LSHFT', 'RSHFT', 'LCTRL', 'RCTRL', 'LALT', 'RALT', 'LGUI', 'RGUI',
+  'LEFT', 'DOWN', 'UP', 'RIGHT', 'HOME', 'END', 'PG_UP', 'PG_DN', 'INS',
+  'MINUS', 'EQUAL', 'LBKT', 'RBKT', 'BSLH', 'SEMI', 'SQT', 'GRAVE', 'COMMA', 'DOT', 'FSLH',
+  'EXCL', 'AT', 'HASH', 'DOLLAR', 'PRCNT', 'CARET', 'AMPS', 'ASTRK', 'LPAR', 'RPAR', 'UNDER', 'PLUS',
+  'LBRC', 'RBRC', 'PIPE', 'TILDE', 'COLON', 'DQT', 'LT', 'GT', 'QMARK',
+  'C_VOL_UP', 'C_VOL_DN', 'C_MUTE', 'C_PP', 'C_NEXT', 'C_PREV',
+];
+const OTHERS = ['&trans', '&none', '&bt BT_CLR', ...[0, 1, 2, 3, 4].map((i) => `&bt BT_SEL ${i}`), '&out OUT_TOG', '&studio_unlock'];
+
+let base = '';      // text of the opened file: keeps everything outside the layers
+let layers = [];
+let current = 0;
+let selected = null;
+let dirty = false;
+let source = '';
+let variants = [];
+
+const label = (b) => (b === '&trans' ? '▽' : b === '&none' ? '✗' : b.startsWith('&kp ') ? b.slice(4) : b.slice(1));
+
+function status(message, error = false) {
+  $('status').textContent = message;
+  $('status').className = error ? 'error' : '';
+}
+
+function select(position) {
+  selected = position;
+  $('key-pos').textContent = position ?? '—';
+  $('binding').value = position == null ? '' : layers[current].bindings[position];
+}
+
+function render() {
+  $('source').textContent = source;
+  $('dirty').textContent = dirty ? '(unsaved changes)' : '';
+
+  $('tabs').replaceChildren(...layers.map((layer, i) => {
+    const button = document.createElement('button');
+    button.textContent = layer.name;
+    button.title = `display-name: ${layer.display}`;
+    button.setAttribute('aria-pressed', i === current);
+    button.onclick = () => { current = i; select(selected); render(); };
+    return button;
+  }));
+
+  const bindings = layers[current]?.bindings ?? [];
+  $('board').replaceChildren(...GRID.flat().map((p) => {
+    const cell = document.createElement('div');
+    if (p == null || !bindings.length) return cell;
+    const b = bindings[p];
+    cell.className = `key${b === '&trans' || b === '&none' ? ' dim' : ''}${p === selected ? ' selected' : ''}`;
+    cell.textContent = label(b);
+    cell.title = `${p}: ${b}`;
+    cell.dataset.position = p;
+    cell.draggable = true;
+    cell.onclick = () => { select(p); render(); };
+    cell.ondragstart = (e) => e.dataTransfer.setData('text/plain', p);
+    cell.ondragover = (e) => { e.preventDefault(); cell.classList.add('over'); };
+    cell.ondragleave = () => cell.classList.remove('over');
+    cell.ondrop = (e) => {
+      e.preventDefault();
+      const from = Number(e.dataTransfer.getData('text/plain'));
+      edit(() => { [bindings[from], bindings[p]] = [bindings[p], bindings[from]]; });
+    };
+    return cell;
+  }));
+
+  const options = [...KEYCODES.map((k) => `&kp ${k}`), ...OTHERS, ...layers.map((l) => `&mo ${l.name}`)];
+  $('keycodes').replaceChildren(...options.map((value) => Object.assign(document.createElement('option'), { value })));
+
+  $('variants').replaceChildren(...(variants.length ? variants : ['']).map((name) =>
+    Object.assign(document.createElement('option'), { value: name, textContent: name || 'no variants yet' })));
+}
+
+// Local edits of the draft: errors go to the status line and leave the draft as it was.
+function edit(change) {
+  try {
+    change();
+    dirty = true;
+    status('');
+    select(selected); // keep what the user typed when the change was refused
+  } catch (err) {
+    status(err.message, true);
+  }
+  render();
+}
+
+async function run(action) {
+  try {
+    await action();
+  } catch (err) {
+    status(err.message, true);
+  }
+  render();
+}
+
+async function request(method, path, body) {
+  const res = await fetch(path, { method, body });
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || res.statusText);
+  return text;
+}
+
+function load(text, from) {
+  layers = parse(text);
+  base = text;
+  source = from;
+  current = 0;
+  dirty = false;
+  select(null);
+  status(`Opened ${from}`);
+}
+
+async function refreshVariants() {
+  variants = JSON.parse(await request('GET', '/api/variants'));
+}
+
+const keepDraft = () => dirty && !confirm('Discard unsaved changes?');
+
+async function save(path, target) {
+  const text = serialize(base, layers);
+  await request('PUT', path, text);
+  base = text;
+  source = target;
+  dirty = false;
+}
+
+$('set').onclick = () => edit(() => {
+  if (selected == null) throw new Error('Click a key first');
+  const value = $('binding').value.trim().split(/\s+/).join(' ');
+  if (!/^&[^<>;{}"]+$/.test(value)) throw new Error('A binding starts with & and has no < > ; { } ", e.g. &kp A or &mt LSHFT A');
+  layers[current].bindings[selected] = value;
+});
+$('binding').onkeydown = (e) => { if (e.key === 'Enter') $('set').click(); };
+
+const layerName = () => $('layer-name').value.trim();
+$('add-layer').onclick = () => edit(() => { layers = addLayer(layers, layerName()); current = layers.length - 1; });
+$('rename-layer').onclick = () => edit(() => { ({ text: base, layers } = renameLayer(base, layers, layers[current].name, layerName())); });
+$('delete-layer').onclick = () => edit(() => {
+  layers = deleteLayer(base, layers, layers[current].name);
+  current = Math.min(current, layers.length - 1);
+});
+
+$('open-keymap').onclick = () => run(async () => {
+  if (keepDraft()) return;
+  load(await request('GET', '/api/keymap'), KEYMAP);
+});
+$('open-variant').onclick = () => run(async () => {
+  const name = $('variants').value;
+  if (!name || keepDraft()) return;
+  load(await request('GET', `/api/variants/${encodeURIComponent(name)}`), `layouts/${name}.keymap`);
+});
+$('save-variant').onclick = () => run(async () => {
+  const name = $('variant-name').value.trim();
+  if (variants.includes(name) && !confirm(`Overwrite variant ${name}?`)) return;
+  await save(`/api/variants/${encodeURIComponent(name)}`, `layouts/${name}.keymap`);
+  await refreshVariants();
+  status(`Saved layouts/${name}.keymap`);
+});
+$('apply').onclick = () => run(async () => {
+  await save('/api/keymap', KEYMAP);
+  status(`Applied to ${KEYMAP}. Review it with git diff, then commit and push so CI builds the firmware.`);
+});
+
+window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+run(async () => {
+  load(await request('GET', '/api/keymap'), KEYMAP);
+  await refreshVariants();
+});
+</script>
+</body>
+</html>

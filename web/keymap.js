@@ -11,7 +11,7 @@ const NAME = /^[A-Za-z_]\w*$/;
 // Physical layout: each row is 14 columns; numbers are key positions, null is a gap.
 const R = (from, n) => Array.from({ length: n }, (_, i) => from + i);
 const _ = null;
-const GRID = [
+export const GRID = [
   [...R(0, 6), _, _, ...R(6, 6)],
   [...R(12, 6), _, _, ...R(18, 6)],
   [...R(24, 6), _, _, ...R(30, 6)],
