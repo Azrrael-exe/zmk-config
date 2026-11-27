@@ -62,6 +62,12 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 
   PUT bodies must pass `parse()` (400 with its message, file untouched). Host must be
   `127.0.0.1:<port>` or `localhost:<port>` (403 otherwise). Unknown routes → 404.
+- `web/index.html`: single page, inline CSS + module script importing `/keymap.js`. Draws the
+  keys from `GRID` (exported by `keymap.js`), one `render()` rebuilds the DOM from state.
+  Picker = native `<datalist>` (136 options incl. `&mo <layer>`); swap = native drag and drop;
+  layer ops call `addLayer`/`renameLayer`/`deleteLayer`; files go through the stage 2 API.
+  `confirm()` only when opening over unsaved edits or overwriting a variant.
+- Run the app: `node web/server.js`, open `http://127.0.0.1:8058/`.
 - Run tests: `node --test web/*.test.js` (Node 25 does not accept a directory argument).
 
 ## Checkpoint (2026-11-27)
@@ -69,12 +75,30 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 | Stage | Status | ACs | Evidence |
 |---|---|---|---|
 | 1 Core | completed (commit `b506df3`) | 5, 6, 7, 9, 10 (logic level) | `node --test web/*.test.js`: 8 pass, 0 fail (Node v25.9.0, `b506df3`) |
-| 2 Server | completed, awaiting review | 8 (server side), 9 (write path) | `node --test web/*.test.js`: 14 pass, 0 fail; manual `curl` smoke: `/api/keymap` 200, `/api/variants` 200 `[]`, `/` 404 until stage 3 (uncommitted on `b506df3`) |
-| 3 UI | pending | 1, 2, 3, 4, 8, 12 | — |
+| 2 Server | completed (`abf0815`) | 8 (server side), 9 (write path) | `node --test web/*.test.js`: 14 pass, 0 fail; manual `curl` smoke: `/api/keymap` 200, `/api/variants` 200 `[]` |
+| 3 UI | completed, awaiting review | 1, 2, 3, 4, 5, 6, 7, 8, 9, 12 | Manual run in Chrome (driven by Claude) against a server rooted at a scratch copy of the repo, 2026-11-27, see below. Unit tests 14 pass. |
 | 4 End to end | pending | 11 | — |
 
-- AC-5/6/7/9/10 pass at logic level only; they are fully passed once the UI drives them (stage 3).
+### Stage 3 manual evidence (Chrome, uncommitted tree on `329c2f8`)
+
+| AC | Observation | Status |
+|---|---|---|
+| AC-1 | 58 keys in README layout, QWERTY labels | passed |
+| AC-2 | LOWER tab shows F-keys/symbols, `▽` for `&trans`, `✗` for `&none` | passed |
+| AC-3 | `&mt LSHFT A` set on key 0 and shown; `kp A` rejected with message, typed text kept (after fix); picker has 136 options. Choosing from the native datalist dropdown itself not exercised | passed |
+| AC-4 | Dragging Q onto W swapped them on QWERTY only | passed |
+| AC-5 | Add `NAV` → new tab, 58 `▽` | passed |
+| AC-6 | Rename LOWER→SYM: file has `#define SYM 1`, `if-layers = <SYM RAISE>`, `sym_layer`, `display-name = "SYM"`, `&mo SYM` | passed |
+| AC-7 | Delete SYM refused: "QWERTY key 52; line 21: if-layers = <SYM RAISE>"; delete NAV allowed | passed |
+| AC-8 | Save `gaming` → `layouts/gaming.keymap`, listed, reopened; bad names covered by server tests | passed |
+| AC-9 | Apply wrote the copy's `config/lily58.keymap`; `diff` with original: outside bindings only the rename lines changed; variant byte-identical to applied file | passed |
+| AC-12 | Reload and tab close were both blocked by the leave-page prompt while dirty; synthetic `beforeunload` cancelled | passed |
+
+- Bug found and fixed during the run: a refused binding reset the input to the old value.
+- Real `config/lily58.keymap` untouched (`git status`).
+- AC-10 passed by unit test (round trip of the real keymap).
 - No project check command exists (`.harness/check.sh`, `.claude/check.sh`, `just`, `make`).
-- Code reference: branch `feat/layout-editor`, base `b506df3`; uncommitted: `web/server.js`,
-  `web/server.test.js`, this file. README.md and .gitignore are the user's, untracked, left alone.
-- Next action: user reviews stage 2 and decides on committing; then plan stage 3 (UI).
+- Code reference: branch `feat/layout-editor`, base `329c2f8`; uncommitted: `web/index.html`,
+  `web/keymap.js` (GRID export), this file. README.md and .gitignore are the user's, untracked, left alone.
+- Next action: user reviews stage 3 and decides on committing; then stage 4 (AC-11): needs
+  approval to push a branch so CI builds, and a manual flash by the user.
