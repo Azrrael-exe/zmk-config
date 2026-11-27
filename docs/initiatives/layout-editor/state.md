@@ -50,19 +50,31 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 - `web/keymap.js`: `parse`, `serialize`, `addLayer`, `renameLayer`, `deleteLayer`,
   `layerRefs`, `keymapSpan`. Pure functions, no dependencies. Known limits are marked with
   `ponytail:` comments (numeric layer refs, other small numeric defines, braces in comments).
+- `web/server.js`: `node web/server.js` (PORT env, default 8058), listens on 127.0.0.1.
+  `createServer(root)` exported for tests. Contract (bodies are raw keymap text):
+
+  | Route | Result |
+  |---|---|
+  | `GET /`, `GET /keymap.js` | static files from `web/` (exact whitelist) |
+  | `GET /api/keymap` / `PUT /api/keymap` | read / Apply `config/lily58.keymap` |
+  | `GET /api/variants` | JSON array of names in `layouts/*.keymap` |
+  | `GET` / `PUT /api/variants/<name>` | read / write `layouts/<name>.keymap`; name `[A-Za-z0-9_-]+` else 400 |
+
+  PUT bodies must pass `parse()` (400 with its message, file untouched). Host must be
+  `127.0.0.1:<port>` or `localhost:<port>` (403 otherwise). Unknown routes → 404.
 - Run tests: `node --test web/*.test.js` (Node 25 does not accept a directory argument).
 
 ## Checkpoint (2026-11-27)
 
 | Stage | Status | ACs | Evidence |
 |---|---|---|---|
-| 1 Core | completed, awaiting review | 5, 6, 7, 9, 10 (logic level) | `node --test web/*.test.js`: 8 pass, 0 fail (Node v25.9.0, uncommitted tree on `900c2dd`) |
-| 2 Server | pending | 1, 8 | — |
+| 1 Core | completed (commit `b506df3`) | 5, 6, 7, 9, 10 (logic level) | `node --test web/*.test.js`: 8 pass, 0 fail (Node v25.9.0, `b506df3`) |
+| 2 Server | completed, awaiting review | 8 (server side), 9 (write path) | `node --test web/*.test.js`: 14 pass, 0 fail; manual `curl` smoke: `/api/keymap` 200, `/api/variants` 200 `[]`, `/` 404 until stage 3 (uncommitted on `b506df3`) |
 | 3 UI | pending | 1, 2, 3, 4, 8, 12 | — |
 | 4 End to end | pending | 11 | — |
 
 - AC-5/6/7/9/10 pass at logic level only; they are fully passed once the UI drives them (stage 3).
 - No project check command exists (`.harness/check.sh`, `.claude/check.sh`, `just`, `make`).
-- Code reference: base `900c2dd`; uncommitted: README.md, .gitignore (user's, pre-existing),
-  spec, this file, `web/keymap.js`, `web/keymap.test.js`.
-- Next action: user reviews stage 1 and decides on committing; then plan stage 2 (server).
+- Code reference: branch `feat/layout-editor`, base `b506df3`; uncommitted: `web/server.js`,
+  `web/server.test.js`, this file. README.md and .gitignore are the user's, untracked, left alone.
+- Next action: user reviews stage 2 and decides on committing; then plan stage 3 (UI).
