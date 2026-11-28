@@ -5,61 +5,143 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lily58 layout editor</title>
 <style>
-  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-  body { margin: 1.5rem; }
-  .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
-  #tabs button[aria-pressed="true"] { font-weight: bold; outline: 2px solid Highlight; }
-  /* 7 columns per half with a gap column between the halves */
-  #board { display: grid; grid-template-columns: repeat(7, 4.4rem) 3rem repeat(7, 4.4rem); grid-auto-rows: 3.6rem; gap: .35rem; margin: 1rem 0; }
-  .key { border: 1px solid GrayText; border-radius: .4rem; padding: .15rem; display: flex; align-items: center;
-         justify-content: center; text-align: center; font-size: .8rem; overflow-wrap: anywhere; cursor: pointer;
-         user-select: none; background: Canvas; }
-  .key.dim { color: GrayText; }
-  .key.selected { outline: 3px solid Highlight; }
-  .key.over { background: Highlight; color: HighlightText; }
-  #status.error { color: #d33; }
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f5f6f8, #0d0e11);
+    --surface: light-dark(#ffffff, #15171c);
+    --surface-2: light-dark(#f0f2f5, #1c1f26);
+    --border: light-dark(#e2e5ea, #272b34);
+    --text: light-dark(#15171b, #e7e9ed);
+    --muted: light-dark(#667085, #8a93a3);
+    --accent: light-dark(#4f46e5, #9a9bfa);
+    --accent-soft: light-dark(#eef0ff, #22234a);
+    --danger: light-dark(#c2352b, #f87171);
+    --ok: light-dark(#15803d, #4ade80);
+    --warn-bg: light-dark(#fff4e0, #3a2b12);
+    --warn: light-dark(#97570a, #fbbf24);
+    --key-top: light-dark(#ffffff, #272b34);
+    --key-bottom: light-dark(#eef0f3, #1d2028);
+    --key-edge: light-dark(rgb(0 0 0 / .09), rgb(0 0 0 / .55));
+    --shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 32px 48px; display: grid; gap: 16px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  h1 span { color: var(--muted); font-weight: 450; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .spread { justify-content: space-between; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 18px 22px; }
+  .muted { color: var(--muted); }
+  .divider { width: 1px; align-self: stretch; background: var(--border); margin: 0 8px; }
+
+  .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+  .badge { font-size: 11px; font-weight: 550; padding: 2px 8px; border-radius: 999px; }
+  .badge:empty { display: none; }
+  .badge.unsaved { background: var(--warn-bg); color: var(--warn); }
+  .badge.readonly { background: var(--surface-2); color: var(--muted); }
+  #source { font-weight: 600; }
+  #key-pos { font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: center; display: inline-block; }
+
+  button, input, select { font: inherit; color: inherit; }
+  button { border: 1px solid var(--border); background: var(--surface); border-radius: 9px; padding: 6px 12px; cursor: pointer;
+           transition: background .15s, border-color .15s, opacity .15s; }
+  button:hover:not(:disabled) { background: var(--surface-2); }
+  button:active:not(:disabled) { translate: 0 1px; }
+  button.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 550; }
+  button.primary:hover:not(:disabled) { background: var(--text); opacity: .88; }
+  button.accent { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 550; }
+  button.accent:hover:not(:disabled) { background: var(--accent); opacity: .9; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  button.ghost:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+  input, select { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; min-width: 0; }
+  input::placeholder { color: var(--muted); }
+  :disabled { opacity: .4; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; }
+  .segmented button { border: 0; background: transparent; color: var(--muted); padding: 5px 14px; border-radius: 8px; font-weight: 550; }
+  .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
+
+  /* 7 columns per half with a gap column between the halves; keys are staggered with --y */
+  #board { display: grid; grid-template-columns: repeat(7, 60px) 52px repeat(7, 60px); grid-auto-rows: 56px; gap: 7px;
+           justify-content: center; padding: 22px 0 40px; }
+  .key { translate: 0 var(--y, 0px); display: flex; align-items: center; justify-content: center; text-align: center;
+         padding: 4px; border-radius: 10px; font-size: 12px; font-weight: 550; line-height: 1.15; overflow-wrap: anywhere;
+         cursor: pointer; user-select: none; background: linear-gradient(var(--key-top), var(--key-bottom));
+         border: 1px solid var(--border); box-shadow: inset 0 -3px 0 var(--key-edge), 0 1px 2px rgb(0 0 0 / .06);
+         transition: transform .1s, box-shadow .15s, background .15s; }
+  .key:hover { transform: translateY(-1px); box-shadow: inset 0 -3px 0 var(--key-edge), 0 4px 10px rgb(0 0 0 / .1); }
+  .key.small { font-size: 10px; }
+  .key.dim { background: transparent; border-style: dashed; box-shadow: none; color: var(--muted); font-weight: 400; }
+  .key.layer { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .key.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .key.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+  .inspector { padding-top: 16px; border-top: 1px solid var(--border); }
+  #binding { flex: 1; max-width: 380px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  #status { margin: 0; min-height: 1.45em; font-size: 13px; color: var(--muted); }
+  #status.error { color: var(--danger); }
+  #status.ok { color: var(--ok); }
 </style>
 </head>
 <body>
-<h1>Lily58 layout editor</h1>
+<main>
+  <header>
+    <h1>Lily58 <span>layout editor</span></h1>
+    <div class="row">
+      <span id="applied" class="chip" title="Which saved version config/lily58.keymap matches. That file is what CI builds into firmware."></span>
+      <select id="layout" aria-label="Layout" title="Switch layout. Each layout keeps its own unsaved draft while this tab is open (• = unsaved)."></select>
+    </div>
+  </header>
 
-<div class="bar">
-  <label for="layout">Layout</label>
-  <select id="layout"></select>
-  <input id="new-name" placeholder="new layout name" size="16" aria-label="New layout name">
-  <button id="new-layout">New layout from this</button>
-</div>
-<p><strong id="source"></strong> <span id="dirty"></span></p>
-<p id="applied"></p>
+  <section class="card">
+    <div class="row spread">
+      <div class="row">
+        <span id="source"></span><span id="dirty" class="badge"></span>
+        <span class="divider"></span>
+        <label for="history" class="muted">History</label>
+        <select id="history" title="Saved versions of this layout, newest first. Versions are never overwritten."></select>
+        <button id="open-version" class="ghost" title="Load the selected version as this layout's draft. Saving from it creates a new latest version.">Open</button>
+      </div>
+      <div class="row">
+        <input id="layer-name" placeholder="layer name" size="11" aria-label="Layer name" title="Name used by Add layer and Rename (letters, digits, _).">
+        <button id="add-layer" class="ghost" title="Add a new last layer with every key transparent (▽).">Add layer</button>
+        <button id="rename-layer" class="ghost" title="Rename the current layer; &amp;mo/&amp;lt references and conditional layers are updated.">Rename</button>
+        <button id="delete-layer" class="ghost" title="Delete the current layer. Refused while another layer or the tri-layer still uses it.">Delete</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top: 14px"><div id="tabs" class="segmented" role="group" aria-label="Layers"></div></div>
 
-<div class="bar" id="tabs"></div>
-<div class="bar">
-  <input id="layer-name" placeholder="layer name" size="12" aria-label="Layer name">
-  <button id="add-layer">Add layer</button>
-  <button id="rename-layer">Rename current</button>
-  <button id="delete-layer">Delete current</button>
-</div>
+    <div id="board"></div>
 
-<div id="board"></div>
+    <div class="row inspector">
+      <label for="binding" class="muted">Key</label>
+      <span id="key-pos" class="chip" title="Position of the selected key (0–57).">—</span>
+      <input id="binding" list="keycodes" placeholder="click a key, then pick or type a binding" title="Pick from the list or type any ZMK binding, e.g. &amp;kp A or &amp;mt LSHFT A. Enter applies it.">
+      <button id="set" class="primary" title="Write this binding to the selected key on the current layer (draft only).">Set</button>
+      <datalist id="keycodes"></datalist>
+    </div>
+  </section>
 
-<div class="bar">
-  <label for="binding">Key <span id="key-pos">—</span></label>
-  <input id="binding" list="keycodes" size="30" placeholder="click a key, then pick or type a binding">
-  <button id="set">Set</button>
-  <datalist id="keycodes"></datalist>
-</div>
+  <section class="card row">
+    <div class="row">
+      <input id="new-name" placeholder="new layout name" size="16" aria-label="New layout name" title="Name for the new layout (letters, digits, - and _).">
+      <button id="new-layout" title="Create a new layout, saved as v1, starting from what is on screen.">New layout from this</button>
+    </div>
+    <span class="divider"></span>
+    <div class="row">
+      <input id="note" placeholder="version note (optional)" size="22" aria-label="Version note" title="Optional note, stored in the first line of the saved version.">
+      <button id="save-version" class="primary" title="Save the draft as a new, immutable version of this layout.">Save version</button>
+      <button id="apply" class="accent" title="Saves unsaved changes as a version, then copies that version to config/lily58.keymap. Does not build or flash: commit and push for CI, then flash.">Set as config keymap</button>
+    </div>
+  </section>
 
-<div class="bar">
-  <input id="note" placeholder="version note (optional)" size="28" aria-label="Version note">
-  <button id="save-version">Save version</button>
-  <button id="apply">Apply to keyboard</button>
-</div>
-<div class="bar">
-  <label for="history">History</label>
-  <select id="history"></select>
-  <button id="open-version">Open version</button>
-</div>
-<p id="status" role="status"></p>
+  <p id="status" role="status"></p>
+</main>
 
 <script type="module">
 import { GRID, parse, serialize, addLayer, renameLayer, deleteLayer } from '/keymap.js';
@@ -92,10 +174,16 @@ const doc = () => drafts.get(selected);
 const versionsOf = (name) => catalog.find((l) => l.name === name)?.versions ?? [];
 const label = (b) => (b === '&trans' ? '▽' : b === '&none' ? '✗' : b.startsWith('&kp ') ? b.slice(4) : b.slice(1));
 const option = (value, textContent) => Object.assign(document.createElement('option'), { value, textContent });
+const LAYER_KEY = /^&(mo|lt|tog|to|sl)\b/;
+// Lily58 shape, in px per board column (gap column in the middle): column stagger for the
+// four key rows, a gentle arc for the thumb row. Purely visual.
+const STAGGER = [10, 10, 4, 0, 4, 8, 8, 0, 8, 8, 4, 0, 4, 10, 10];
+const THUMB_ARC = [0, 0, 0, 0, 3, 8, 16, 0, 16, 8, 3, 0, 0, 0, 0];
 
-function status(message, error = false) {
+// kind: 'error' | 'ok' (something was written) | undefined (information)
+function status(message, kind) {
   $('status').textContent = message;
-  $('status').className = error ? 'error' : '';
+  $('status').className = kind ?? '';
 }
 
 function select(position) {
@@ -108,8 +196,12 @@ function render() {
   const d = doc();
   if (!d) return; // initial load failed: the status line has the error
   const readOnly = selected === BASE;
-  $('source').textContent = `${readOnly ? 'Viewing' : 'Editing'} layouts/${selected} v${d.version} (latest v${versionsOf(selected).at(-1)?.version})`;
-  $('dirty').textContent = readOnly ? '(read-only: create a new layout from it to edit)' : d.dirty ? '(unsaved changes)' : '';
+  const latest = versionsOf(selected).at(-1)?.version;
+  $('source').textContent = `${selected} · v${d.version}${d.version === latest ? '' : ` (latest v${latest})`}`;
+  $('dirty').textContent = readOnly ? 'read-only' : d.dirty ? 'unsaved' : '';
+  $('dirty').className = `badge ${readOnly ? 'readonly' : 'unsaved'}`;
+  $('dirty').title = readOnly ? 'base is read-only: create a new layout from it to edit'
+    : 'These changes live only in this tab until you save a version.';
   $('applied').textContent = `${KEYMAP}: ${applied ? `applied ${applied.name} v${applied.version}` : 'not from a saved version'}`;
   for (const id of EDIT_CONTROLS) $(id).disabled = readOnly;
 
@@ -123,7 +215,7 @@ function render() {
   $('tabs').replaceChildren(...d.layers.map((layer, i) => {
     const button = document.createElement('button');
     button.textContent = layer.name;
-    button.title = `display-name: ${layer.display}`;
+    button.title = `Show layer ${layer.name} (display-name: ${layer.display})`;
     button.setAttribute('aria-pressed', i === d.current);
     button.onclick = () => { d.current = i; select(key); render(); };
     return button;
@@ -131,13 +223,17 @@ function render() {
 
   const bindings = d.layers[d.current].bindings;
   // A null after column 6 of every row is the gap between the two halves.
-  $('board').replaceChildren(...GRID.flatMap((row) => [...row.slice(0, 7), null, ...row.slice(7)]).map((p) => {
+  const cells = GRID.flatMap((row, r) => [...row.slice(0, 7), null, ...row.slice(7)].map((p, c) => ({ p, r, c })));
+  $('board').replaceChildren(...cells.map(({ p, r, c }) => {
     const cell = document.createElement('div');
     if (p == null) return cell;
     const b = bindings[p];
-    cell.className = `key${b === '&trans' || b === '&none' ? ' dim' : ''}${p === key ? ' selected' : ''}`;
-    cell.textContent = label(b);
-    cell.title = `${p}: ${b}`;
+    const text = label(b);
+    const kind = b === '&trans' || b === '&none' ? ' dim' : LAYER_KEY.test(b) ? ' layer' : '';
+    cell.className = `key${kind}${text.length > 6 ? ' small' : ''}${p === key ? ' selected' : ''}`;
+    cell.style.setProperty('--y', `${(r === GRID.length - 1 ? THUMB_ARC : STAGGER)[c]}px`);
+    cell.textContent = text;
+    cell.title = `${p}: ${b} — ${readOnly ? 'click to inspect' : 'click to edit, drag onto another key to swap'}`;
     cell.dataset.position = p;
     cell.onclick = () => { select(p); render(); };
     if (readOnly) return cell;
@@ -166,7 +262,7 @@ function edit(change) {
     status('');
     select(key); // only on success: keep what the user typed when the change was refused
   } catch (err) {
-    status(err.message, true);
+    status(err.message, 'error');
   }
   render();
 }
@@ -175,7 +271,7 @@ async function run(action) {
   try {
     await action();
   } catch (err) {
-    status(err.message, true);
+    status(err.message, 'error');
   }
   render();
 }
@@ -223,13 +319,13 @@ $('new-layout').onclick = () => run(async () => {
   selected = name;
   select(null);
   await refresh();
-  status(`Created layouts/${name} v${saved.version}`);
+  status(`Created layouts/${name} v${saved.version}`, 'ok');
 });
 
 $('save-version').onclick = () => run(async () => {
   const version = await saveVersion(selected, $('note').value);
   $('note').value = '';
-  status(`Saved ${selected} v${version}`);
+  status(`Saved ${selected} v${version}`, 'ok');
 });
 
 $('open-version').onclick = () => run(async () => {
@@ -244,7 +340,7 @@ $('apply').onclick = () => run(async () => {
   if (d.dirty) await saveVersion(selected, $('note').value);
   await request('POST', '/api/apply', { name: selected, version: d.version });
   await refresh();
-  status(`Applied ${selected} v${d.version} to ${KEYMAP}. Review it with git diff, then commit and push so CI builds the firmware.`);
+  status(`Set ${selected} v${d.version} as ${KEYMAP}. Review with git diff, commit and push: CI builds the firmware, then flash it.`, 'ok');
 });
 
 $('set').onclick = () => edit((d) => {
