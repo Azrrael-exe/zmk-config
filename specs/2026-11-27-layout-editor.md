@@ -81,3 +81,47 @@ flashing is documented in README.md. OLED/display work is a later iteration.
 - 2026-11-27: DEC-1 (approved with the stage 1 plan): Python server/core replaced by Node
   stdlib + one JS module shared with the browser. Changed: In scope (run command), AC-1
   (run command), Constraints. AC meaning unchanged.
+- 2026-11-27: Iteration 2 approved by the user in session (layouts as workspaces with
+  versions). AC-8 and AC-9 superseded; AC-13..AC-19 added. See below.
+
+## Iteration 2 (2026-11-27): layouts as workspaces with versions
+
+User feedback after stage 3 delivery: "work on each layout as a separate tab, choose the layout
+from a dropdown, each layout must have its own versioning". Classified as a new requirement.
+
+### Requirement history
+- ~~AC-8~~ superseded by AC-13, AC-16, AC-17, AC-18 (single-file variants → versioned layouts).
+- ~~AC-9~~ superseded by AC-19 (Apply writes a saved version, not an arbitrary draft).
+- AC-1..7, AC-10, AC-11, AC-12 unchanged. AC-3..7 apply to layout drafts (the Keyboard view is
+  read-only, AC-15).
+
+### New acceptance criteria
+- **AC-13**: The layout dropdown lists "Keyboard" plus every layout in `layouts/`. Selecting a
+  layout for the first time loads its latest version.
+- **AC-14**: Given unsaved edits in layout A, when I switch to B, edit it, and switch back to A,
+  then A still has its edits; A and B are marked unsaved (•) in the dropdown. Nothing is written
+  to disk.
+- **AC-15**: The Keyboard entry shows `config/lily58.keymap` read-only (editing and layer controls
+  disabled) and states "applied: <layout> vN" when the file is byte-identical to a saved version,
+  otherwise "not from a saved version".
+- **AC-16**: When I create layout `gaming` (name `[A-Za-z0-9_-]+`, not already used), then
+  `layouts/gaming/v001.keymap` is created from what is on screen (Keyboard or the current draft)
+  and becomes the selected layout.
+- **AC-17**: When I save layout L (latest vN) with an optional note, then `v(N+1)` is created
+  with a first line `// layout: L vN+1 (date): note`; earlier versions stay byte-identical; the
+  server never overwrites an existing version file.
+- **AC-18**: The history of the current layout lists every version with number, date and note.
+  Opening an older version loads it as the draft; saving from it creates a new latest version.
+- **AC-19**: When I press Apply on layout L, then unsaved edits are first saved as a new version
+  and that version file is copied byte for byte to `config/lily58.keymap`; Keyboard then shows
+  "applied: L vN". Apply is unavailable on the Keyboard entry.
+
+### Out of scope (iteration 2)
+Deleting/renaming layouts or versions, visual diff between versions, drafts surviving a page
+reload, git commits from the app.
+
+### Verification (iteration 2)
+| AC | How |
+|---|---|
+| AC-15 (applied detection), 16 (name rule), 17, 19 (server side) | `node --test web/*.test.js` |
+| AC-13, 14, 15, 16, 18, 19 (UI) | Manual check in the browser against a scratch copy of the repo |
