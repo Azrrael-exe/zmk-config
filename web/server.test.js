@@ -4,7 +4,7 @@ import http from 'node:http';
 import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer, ensureBase } from './server.js';
+import { createServer, ensureBase, findVersion } from './server.js';
 
 const root = mkdtempSync(join(tmpdir(), 'layout-editor-'));
 const keymapFile = join(root, 'config', 'lily58.keymap');
@@ -148,4 +148,12 @@ test('AC-20/22: base is listed first and applying it restores the keymap', async
   assert.equal((await post('/api/apply', { name: 'base', version: 1 })).status, 204);
   assert.equal(readFileSync(keymapFile, 'utf8'), readFileSync(layoutFile('base', 1), 'utf8'));
   assert.deepEqual((await (await fetch(`${base}/api/layouts`)).json()).applied, { name: 'base', version: 1 });
+});
+
+// --- Iteration 4: name downloaded firmware after its layout version ---
+
+test('AC-24: findVersion identifies a keymap by its saved version', async () => {
+  assert.deepEqual(await findVersion(root, readFileSync(layoutFile('base', 1), 'utf8')), { name: 'base', version: 1 });
+  assert.deepEqual(await findVersion(root, readFileSync(layoutFile('work', 2), 'utf8')), { name: 'work', version: 2 });
+  assert.equal(await findVersion(root, original + '// hand edit\n'), null);
 });

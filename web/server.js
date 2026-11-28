@@ -35,6 +35,26 @@ export async function ensureBase(root) {
   await copyFile(join(root, 'config', 'lily58.keymap'), versionFile(dir, 1), constants.COPYFILE_EXCL);
 }
 
+// Layout directory names, base first.
+async function layoutNames(layoutsDir) {
+  return (await readdir(layoutsDir, { withFileTypes: true }).catch(noDir))
+    .filter((d) => d.isDirectory() && NAME.test(d.name))
+    .map((d) => d.name)
+    .sort((a, b) => (b === BASE) - (a === BASE) || a.localeCompare(b));
+}
+
+// The saved version whose file is byte-identical to `text`, or null. Identical versions: the
+// first listed wins (base). Used for "applied" and to name downloaded firmware.
+export async function findVersion(root, text) {
+  const layoutsDir = join(root, 'layouts');
+  for (const name of await layoutNames(layoutsDir)) {
+    for (const version of await versionsOf(join(layoutsDir, name))) {
+      if ((await readFile(versionFile(join(layoutsDir, name), version), 'utf8')) === text) return { name, version };
+    }
+  }
+  return null;
+}
+
 async function readBody(req) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
@@ -73,18 +93,12 @@ export function createServer(root) {
       }
       // ponytail: reads every version file on each listing; add an index if layouts grow to hundreds of versions.
       if (path === '/api/layouts' && req.method === 'GET') {
-        const keymap = await readFile(keymapFile, 'utf8');
-        const dirs = (await readdir(layoutsDir, { withFileTypes: true }).catch(noDir))
-          .filter((d) => d.isDirectory() && NAME.test(d.name))
-          .map((d) => d.name)
-          .sort((a, b) => (b === BASE) - (a === BASE) || a.localeCompare(b));
-        let applied = null;
+        const applied = await findVersion(root, await readFile(keymapFile, 'utf8'));
         const layouts = [];
-        for (const name of dirs) {
+        for (const name of await layoutNames(layoutsDir)) {
           const versions = [];
           for (const version of await versionsOf(join(layoutsDir, name))) {
             const text = await readFile(versionFile(join(layoutsDir, name), version), 'utf8');
-            if (!applied && text === keymap) applied = { name, version }; // identical versions: first listed wins (base)
             versions.push({ version, ...(readHeader(text) ?? { date: '', note: '' }) });
           }
           layouts.push({ name, versions });
