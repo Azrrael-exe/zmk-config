@@ -76,8 +76,8 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 |---|---|---|---|
 | 1 Core | completed (commit `b506df3`) | 5, 6, 7, 9, 10 (logic level) | `node --test web/*.test.js`: 8 pass, 0 fail (Node v25.9.0, `b506df3`) |
 | 2 Server | completed (`abf0815`) | 8 (server side), 9 (write path) | `node --test web/*.test.js`: 14 pass, 0 fail; manual `curl` smoke: `/api/keymap` 200, `/api/variants` 200 `[]` |
-| 3 UI | completed, awaiting review | 1, 2, 3, 4, 5, 6, 7, 8, 9, 12 | Manual run in Chrome (driven by Claude) against a server rooted at a scratch copy of the repo, 2026-11-27, see below. Unit tests 14 pass. |
-| 4 End to end | pending | 11 | — |
+| 3 UI | completed (`4b5bbbc`) | 1, 2, 3, 4, 5, 6, 7, 8, 9, 12 | Manual run in Chrome (driven by Claude) against a server rooted at a scratch copy of the repo, 2026-11-27, see below. Unit tests 14 pass. |
+| 4 End to end | CI passed; flash pending (user) | 11 | see "Stage 4 evidence" |
 
 ### Stage 3 manual evidence (Chrome, uncommitted tree on `329c2f8`)
 
@@ -96,9 +96,22 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 
 - Bug found and fixed during the run: a refused binding reset the input to the old value.
 - Real `config/lily58.keymap` untouched (`git status`).
+
+### Stage 4 evidence (AC-11)
+
+- Change made in the editor against the real repo: ADJUST key 13 `&none` → `&kp A`, applied.
+  Semantic diff (parse before/after): only that binding changed; rest of the diff is DEC-2 alignment.
+- Commit `b16df65` pushed to `origin/feat/layout-editor` (push approved by the user in session).
+- CI run 46085362018 on `b16df65`: success for left (studio-rpc-usb-uart), right, settings_reset
+  and artifact merge. https://github.com/Azrrael-exe/zmk-config/actions/runs/46085362018
+- Firmware downloaded to `firmware/b16df65/` (git-ignored).
+- Flash + typing test: **unverified**, needs the user: flash
+  `firmware/b16df65/lily58_left-nice_nano_v2-zmk.uf2` on the left half, hold LOWER+RAISE,
+  press the key under Q → expect `a`. If nothing changes, ZMK Studio settings may override
+  the file (README: *Restore Stock Settings*).
+- Push note: `~/.gitconfig` credential helper points to a missing nix `gh`; the push used a
+  one-off `-c credential...helper=!/opt/homebrew/bin/gh auth git-credential`. Config not changed.
 - AC-10 passed by unit test (round trip of the real keymap).
 - No project check command exists (`.harness/check.sh`, `.claude/check.sh`, `just`, `make`).
-- Code reference: branch `feat/layout-editor`, base `329c2f8`; uncommitted: `web/index.html`,
-  `web/keymap.js` (GRID export), this file. README.md and .gitignore are the user's, untracked, left alone.
-- Next action: user reviews stage 3 and decides on committing; then stage 4 (AC-11): needs
-  approval to push a branch so CI builds, and a manual flash by the user.
+- Code reference: branch `feat/layout-editor`, pushed at `b16df65`; this record committed locally after it.
+- Next action: user flashes the left half and confirms AC-11; then decide on a PR to main.
