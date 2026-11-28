@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parse, serialize, keymapSpan, addLayer, renameLayer, deleteLayer } from './keymap.js';
+import { parse, serialize, keymapSpan, addLayer, renameLayer, deleteLayer, withHeader, readHeader } from './keymap.js';
 
 const text = readFileSync(new URL('../config/lily58.keymap', import.meta.url), 'utf8');
 const layers = parse(text);
@@ -79,4 +79,16 @@ test('rejects invalid input', () => {
   const short = structuredClone(layers);
   short[0].bindings.pop();
   assert.throws(() => serialize(text, short), /57 bindings/);
+});
+
+test('AC-17: version header is added once, replaced, single line', () => {
+  const v1 = withHeader(text, { name: 'gaming', version: 1, date: '2026-11-27' });
+  assert.equal(v1, `// layout: gaming v1 (2026-11-27)\n${text}`);
+  assert.deepEqual(readHeader(v1), { date: '2026-11-27', note: '' });
+  const v2 = withHeader(v1, { name: 'gaming', version: 2, date: '2026-11-28', note: 'no\n#define X 1' });
+  assert.equal(v2.split('\n')[0], '// layout: gaming v2 (2026-11-28): no #define X 1');
+  assert.equal(v2.slice(v2.indexOf('\n') + 1), text);
+  assert.deepEqual(readHeader(v2), { date: '2026-11-28', note: 'no #define X 1' });
+  assert.deepEqual(parse(v2), layers);
+  assert.equal(readHeader(text), null);
 });

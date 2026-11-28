@@ -145,3 +145,16 @@ export function deleteLayer(text, layers, name) {
   if (refs.length) throw new Error(`${name} is still used by: ${refs.join('; ')}`);
   return layers.filter((l) => l.name !== name);
 }
+
+// Version header: the first line of a saved layout version (see layouts/<name>/vNNN.keymap).
+const HEADER = /^\/\/ layout: \S+ v\d+ \(([^)]*)\)(?:: (.*))?\n/;
+
+export function withHeader(text, { name, version, date, note = '' }) {
+  const clean = String(note).replace(/\s+/g, ' ').trim(); // one line: a newline would inject keymap code
+  return `// layout: ${name} v${version} (${date})${clean ? `: ${clean}` : ''}\n${text.replace(HEADER, '')}`;
+}
+
+export function readHeader(text) {
+  const m = HEADER.exec(text);
+  return m && { date: m[1], note: m[2] ?? '' };
+}
