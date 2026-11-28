@@ -208,3 +208,20 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
   (`b16df65`). `layouts/WOW/` was created by the user while testing; it is left alone.
 - Next action: user reviews stages 6–7 and decides on committing (and on committing `layouts/`);
   AC-11 flash still pending.
+
+## UI redesign (2026-11-27)
+
+- Request (user, in session): "more modern and sophisticated, keeping it minimal". Presentation
+  only, no AC changes; plan approved in session.
+- `web/index.html`: CSS custom properties with `light-dark()` (follows OS theme), keycaps with
+  depth, layer keys tinted, `&trans`/`&none` dashed, segmented layer tabs, Lily58 column stagger
+  and thumb arc (visual offsets only), history moved next to the layout name, status line green
+  only for writes. Same element ids; `keymap.js` and server untouched.
+- Evidence (Chrome, scratch copy, dark and light screenshots): created `smoke` from base, ESC→F13,
+  drag Q↔W, add NAV, rename to FN, delete FN, delete LOWER refused (error), save v2 with note,
+  apply → scratch keymap byte-identical to `smoke/v002.keymap`. `node --test web/*.test.js`: 19 pass.
+- Follow-up (user, in session): "Apply to keyboard" renamed **"Set as config keymap"** (it only
+  writes `config/lily58.keymap`; build and flash stay manual). AC-19 meaning unchanged.
+  Native `title` tooltips on every control, key and layer tab. Evidence: all 17 static/dynamic
+  titles present (JS check), key/badge titles switch between read-only and editable, button on a
+  scratch copy → keymap byte-identical to `tip/v002.keymap`. Tests 19 pass.
