@@ -15,6 +15,8 @@ Small initiative: agreement, reuse plan, decision journal and checkpoint live in
   2. Server: local HTTP server, file read/write, variant name validation.
   3. UI: graphical editor in the browser.
   4. End to end: apply a change, push, CI build, flash (AC-11).
+  5. (Iteration 2) Core + server: versioned layouts API, with unit tests.
+  6. (Iteration 2) UI: layout dropdown, independent drafts, history, Apply from versions.
 - **Protected boundaries:** `lily58.conf`, `build.yaml`, `west.yml`, CI workflow are not
   touched. `config/lily58.keymap` is only written by the user pressing Apply, or in stage 4.
 - **Authorized:** writing the spec and this record; implementing each stage after its plan
@@ -44,6 +46,16 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 - **DEC-2 (accepted 2026-11-27).** Layer nodes are regenerated, not edited in place: node
   name `<define lowercased>_layer`, bindings aligned on a 14-column grid of the physical
   layout. Consequence: comments inside `keymap { }` are lost; first Apply reformats bindings.
+- **DEC-3 (accepted 2026-11-27, iteration 2).** Versions are immutable files
+  `layouts/<name>/vNNN.keymap` whose first line is `// layout: <name> vN (date): note`; no
+  separate index. "Applied" is computed by the server by byte comparison of
+  `config/lily58.keymap` with every version. Rejected: git commits per save (app writing
+  commits), a JSON index (second file to keep in sync).
+- **DEC-4 (accepted 2026-11-27, iteration 2).** API: `/api/variants` and `PUT /api/keymap`
+  are removed; replaced by `GET /api/layouts`, `GET /api/layouts/<name>/<v>`,
+  `POST /api/layouts/<name>` (server assigns the next version) and `POST /api/apply`
+  (copies a version file to `config/lily58.keymap`). Consequence: only saved versions can
+  reach the keyboard file. Supersedes the variant routes of stage 2.
 
 ## Current technical view
 
@@ -62,6 +74,18 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 
   PUT bodies must pass `parse()` (400 with its message, file untouched). Host must be
   `127.0.0.1:<port>` or `localhost:<port>` (403 otherwise). Unknown routes → 404.
+  Iteration 2 routes (stage 5; the variant routes and `PUT /api/keymap` above are removed in stage 6):
+
+  | Route | Result |
+  |---|---|
+  | `GET /api/layouts` | `{ layouts: [{ name, versions: [{ version, date, note }] }], applied: { name, version } \| null }` |
+  | `GET /api/layouts/<name>/<version>` | version file text |
+  | `POST /api/layouts/<name>` `{ text, note?, create? }` | next version `layouts/<name>/vNNN.keymap` with header; 201 `{ version, text }`; 409 if `create` and exists; 400 if `text` does not parse |
+  | `POST /api/apply` `{ name, version }` | copies the version file onto `config/lily58.keymap`; 204; 404 if missing |
+
+  POST bodies must be `application/json` (415) and a present `Origin` must match the host (403):
+  a cross-site `text/plain` POST is a simple request that would skip CORS preflight.
+- `web/keymap.js` also has `withHeader` / `readHeader` for the version header line.
 - `web/index.html`: single page, inline CSS + module script importing `/keymap.js`. Draws the
   keys from `GRID` (exported by `keymap.js`), one `render()` rebuilds the DOM from state.
   Picker = native `<datalist>` (136 options incl. `&mo <layer>`); swap = native drag and drop;
@@ -115,3 +139,20 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 - No project check command exists (`.harness/check.sh`, `.claude/check.sh`, `just`, `make`).
 - Code reference: branch `feat/layout-editor`, pushed at `b16df65`; this record committed locally after it.
 - Next action: user flashes the left half and confirms AC-11; then decide on a PR to main.
+
+## Iteration 2 (2026-11-27)
+
+- Prior delivery: stages 1-4 on `feat/layout-editor` (pushed `b16df65`, record `59c1554`);
+  AC-11 flash still pending with the user.
+- Feedback F-1 (user, in session): "each layout as a separate tab chosen from a dropdown; each
+  layout must have its own versioning". Classified **new requirement**. Interview answers:
+  independent drafts per layout; versions as files with optional note; Keyboard read-only,
+  Apply only from versions.
+- Disposition: spec Iteration 2 approved in session ("Procede"); AC-8, AC-9 superseded by
+  AC-13..AC-19; DEC-3, DEC-4 recorded. Evidence for AC-8/AC-9 stays valid for the stage 3
+  snapshot (`4b5bbbc`) only.
+- Stage 5 (core + server): completed, awaiting review. `node --test web/*.test.js`: 19 pass,
+  0 fail (Node v25.9.0, uncommitted on `59c1554`). Server side of AC-15, 16, 17, 19 covered.
+  Added during implementation: Origin + JSON content-type guard (POST would otherwise be
+  open to cross-site simple requests).
+- Next action: user reviews stage 5 and decides on committing; then stage 6 plan (UI).
