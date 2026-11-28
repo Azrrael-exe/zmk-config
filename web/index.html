@@ -26,6 +26,7 @@
     font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
   main { max-width: 1180px; margin: 0 auto; padding: 28px 32px 48px; display: grid; gap: 16px; }
 
@@ -86,18 +87,83 @@
   #status { margin: 0; min-height: 1.45em; font-size: 13px; color: var(--muted); }
   #status.error { color: var(--danger); }
   #status.ok { color: var(--ok); }
+
+  /* Guide tab */
+  .guide { max-width: 820px; margin: 0 auto; padding: 8px 6px 24px; }
+  .guide h2 { font-size: 19px; letter-spacing: -.01em; margin: 34px 0 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .guide h2:first-of-type { border-top: 0; margin-top: 8px; }
+  .guide h3 { font-size: 15px; margin: 22px 0 6px; }
+  .guide p, .guide li { color: var(--text); }
+  .guide .lead { font-size: 15px; color: var(--muted); }
+  .guide ul, .guide ol { padding-left: 22px; }
+  .guide li { margin: 4px 0; }
+  .guide code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; padding: 1px 5px;
+                border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); }
+  .guide pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55;
+               background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+  .guide pre code { padding: 0; border: 0; background: none; }
+  .guide table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; }
+  .guide th, .guide td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .guide th { color: var(--muted); font-weight: 550; }
+  .guide .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+  .guide .toc a { font-size: 12px; text-decoration: none; color: var(--text); padding: 4px 10px; border-radius: 999px;
+                  background: var(--surface-2); border: 1px solid var(--border); }
+  .guide .toc a:hover { border-color: var(--accent); }
+  .guide a { color: var(--accent); }
+  .guide .cmd { border: 1px solid var(--border); border-radius: 12px; padding: 4px 16px 10px; margin: 12px 0; }
+  .guide .note { font-size: 13px; color: var(--muted); }
+  /* Guide flow diagram */
+  .flow { display: flex; flex-direction: column; align-items: center; margin: 14px 0 16px; padding: 24px 16px 18px;
+          border: 1px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+  .flow .hrow { display: flex; align-items: center; }
+  .flow .node { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+                text-align: center; font-size: 13px; font-weight: 550; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+  .flow .node small { display: block; margin-top: 1px; font-size: 11px; font-weight: 400; color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; }
+  .flow .node.cmd { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+                    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .flow .node.file { background: transparent; border-style: dashed; box-shadow: none; color: var(--muted);
+                     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 450; }
+  .flow .node.kbd { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .flow .arr { position: relative; display: block; width: 2px; height: 22px; background: var(--border); flex: none; }
+  .flow .arr::after { content: ''; position: absolute; left: 50%; bottom: -2px; translate: -50% 0;
+                      border: 5px solid transparent; border-top-color: var(--muted); border-bottom: 0; }
+  .flow .arr.h { width: 30px; height: 2px; margin: 0 4px; }
+  .flow .arr.h::after { left: auto; right: -2px; bottom: 50%; translate: 0 50%; border: 5px solid transparent;
+                        border-left-color: var(--muted); border-right: 0; }
+  .flow .arr.grow { flex: 1; min-height: 22px; }
+  .flow .split { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .flow .lane { display: flex; flex-direction: column; align-items: center; padding: 10px 12px 0; }
+  .flow .lane h4 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .flow .bracket { position: relative; width: 100%; height: 22px; }
+  .flow .bracket::before { content: ''; position: absolute; inset: 0 25%; border: 2px solid var(--border); }
+  .flow .fork::before { border-bottom: 0; border-radius: 12px 12px 0 0; }
+  .flow .merge::before { border-top: 0; border-radius: 0 0 12px 12px; }
+  .flow .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 18px; font-size: 12px; color: var(--muted); }
+  .flow .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .flow .legend .node { display: inline-block; width: 18px; height: 12px; padding: 0; border-radius: 4px; box-shadow: none; }
+  @media (max-width: 640px) {
+    .flow .split { grid-template-columns: 1fr; gap: 14px; }
+    .flow .bracket::before { display: none; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Lily58 <span>layout editor</span></h1>
+    <div class="row">
+      <h1>Lily58 <span>layout editor</span></h1>
+      <div id="views" class="segmented" role="group" aria-label="View" style="margin-left: 12px">
+        <button data-view="editor" aria-pressed="true" title="Edit layouts, save versions, set the config keymap.">Editor</button>
+        <button data-view="guide" aria-pressed="false" title="What you can do and how: editor, bindings and every make command.">Guide</button>
+      </div>
+    </div>
     <div class="row">
       <span id="applied" class="chip" title="Which saved version config/lily58.keymap matches. That file is what CI builds into firmware."></span>
       <select id="layout" aria-label="Layout" title="Switch layout. Each layout keeps its own unsaved draft while this tab is open (• = unsaved)."></select>
     </div>
   </header>
 
+  <div id="editor-view" style="display: grid; gap: 16px">
   <section class="card">
     <div class="row spread">
       <div class="row">
@@ -141,6 +207,192 @@
   </section>
 
   <p id="status" role="status"></p>
+  </div>
+
+  <article id="guide-view" class="card guide" hidden>
+    <p class="lead">Design keymaps for the Lily58 visually, keep every change as a version, and turn any
+      version into firmware, locally with Docker or through GitHub CI.</p>
+    <nav class="toc" aria-label="Guide sections">
+      <a href="#g-flow">How it fits together</a><a href="#g-concepts">Concepts</a><a href="#g-editor">In the editor</a>
+      <a href="#g-bindings">Bindings</a><a href="#g-commands">Commands</a><a href="#g-workflows">Workflows</a>
+      <a href="#g-trouble">Troubleshooting</a>
+    </nav>
+
+    <h2 id="g-flow">How it fits together</h2>
+<div class="flow" role="img" aria-label="Edit a layout and save a version; then either build it locally with make build, or set it as the config keymap, commit and push so CI builds it and download it with make firmware; finally make flash puts the firmware on the keyboard.">
+      <div class="hrow">
+        <div class="node">Edit a layout<small>Editor</small></div><i class="arr h"></i>
+        <div class="node">Save version<small>Editor</small></div>
+      </div>
+      <i class="arr"></i>
+      <div class="node file">layouts/&lt;name&gt;/vNNN.keymap</div>
+      <div class="bracket fork"></div>
+      <div class="split">
+        <div class="lane">
+          <h4>Locally · Docker</h4>
+          <div class="node cmd">make build<small>pick the layout</small></div>
+          <i class="arr grow"></i>
+          <div class="node file">firmware/&lt;layout&gt;-vN-local-&lt;sha&gt;/</div>
+        </div>
+        <div class="lane">
+          <h4>Through GitHub · CI</h4>
+          <div class="node">Set as config keymap<small>Editor</small></div><i class="arr"></i>
+          <div class="node cmd">git commit + push</div><i class="arr"></i>
+          <div class="node">CI builds<small>GitHub Actions</small></div><i class="arr"></i>
+          <div class="node cmd">make firmware</div><i class="arr"></i>
+          <div class="node file">firmware/&lt;layout&gt;-vN-&lt;sha&gt;/</div>
+        </div>
+      </div>
+      <div class="bracket merge"></div>
+      <i class="arr"></i>
+      <div class="hrow">
+        <div class="node cmd">make flash<small>pick the build, follow the steps</small></div><i class="arr h"></i>
+        <div class="node kbd">Keyboard</div>
+      </div>
+      <div class="legend">
+        <span><i class="node"></i>Editor action</span><span><i class="node cmd"></i>Command</span>
+        <span><i class="node file"></i>File or folder</span>
+      </div>
+    </div>
+    <p>Every firmware folder carries a <code>layout.txt</code> saying which layout version, commit and build
+      produced it, so you always know what is on the keyboard.</p>
+
+    <h2 id="g-concepts">Concepts</h2>
+    <table>
+      <tr><th>Layout</th><td>A named keymap you experiment with, e.g. <code>gaming</code>. Lives in <code>layouts/&lt;name&gt;/</code>.</td></tr>
+      <tr><th>Version</th><td>An immutable snapshot of a layout: <code>v001.keymap</code>, <code>v002.keymap</code>… Its first line
+        records name, version, date and note. Versions are never overwritten.</td></tr>
+      <tr><th>Draft</th><td>Your unsaved edits of a layout. Each layout keeps its own draft while this browser tab is open;
+        <code>•</code> in the layout menu and the <code>unsaved</code> badge mark it. Closing the tab asks before losing it.</td></tr>
+      <tr><th><code>base</code></th><td>A read-only snapshot of the keymap taken the first time the server started: the layout to go back to.</td></tr>
+      <tr><th><code>config/lily58.keymap</code></th><td>The keymap CI compiles. The chip at the top says which saved version it matches
+        (<code>applied base v1</code>) or <code>not from a saved version</code>.</td></tr>
+    </table>
+
+    <h2 id="g-editor">In the editor</h2>
+    <h3>Pick or create a layout</h3>
+    <ul>
+      <li>Use the layout menu (top right) to switch; your draft in each layout is kept.</li>
+      <li>Type a name next to <b>New layout from this</b> to create a layout from what is on screen (saved as v1).
+        Names use letters, digits, <code>-</code> and <code>_</code>.</li>
+      <li><code>base</code> cannot be edited: create a new layout from it.</li>
+    </ul>
+    <h3>Edit keys</h3>
+    <ul>
+      <li>Click a key, then pick a binding from the list or type any ZMK binding and press <b>Enter</b> (or <b>Set</b>).</li>
+      <li>Drag a key onto another to swap them on the current layer.</li>
+      <li>Layer tabs switch the layer you see. ▽ is transparent (falls through), ✗ does nothing; tinted keys switch layers.</li>
+    </ul>
+    <h3>Layers</h3>
+    <ul>
+      <li><b>Add layer</b> appends a layer with every key transparent.</li>
+      <li><b>Rename</b> updates every <code>&amp;mo</code>/<code>&amp;lt</code>/<code>&amp;tog</code>… reference and the tri-layer (LOWER+RAISE → ADJUST).</li>
+      <li><b>Delete</b> is refused while something still uses the layer; the message says where.</li>
+    </ul>
+    <h3>Versions</h3>
+    <ul>
+      <li><b>Save version</b> stores the draft as the next version, with an optional note.</li>
+      <li><b>History</b> lists the versions; <b>Open</b> loads one as the draft. Saving from it creates a new latest version.</li>
+      <li><b>Set as config keymap</b> saves pending edits as a version, then copies that version to
+        <code>config/lily58.keymap</code>. It does <i>not</i> build or flash: commit and push for CI, or use <code>make build</code>.</li>
+    </ul>
+
+    <h2 id="g-bindings">Bindings cheat sheet</h2>
+    <p>A binding is a behavior (<code>&amp;name</code>) plus its parameters. Full lists:
+      <a href="https://zmk.dev/docs/keymaps/list-of-keycodes" target="_blank" rel="noopener">keycodes</a>,
+      <a href="https://zmk.dev/docs/keymaps/behaviors" target="_blank" rel="noopener">behaviors</a>.</p>
+    <table>
+      <tr><th>Binding</th><th>What it does</th></tr>
+      <tr><td><code>&amp;kp A</code></td><td>Key press: sends a keycode (<code>A</code>, <code>N1</code>, <code>ESC</code>, <code>LSHFT</code>, <code>C_VOL_UP</code>…).</td></tr>
+      <tr><td><code>&amp;kp LS(A)</code></td><td>With a modifier: <code>LS</code> shift, <code>LC</code> ctrl, <code>LA</code> alt, <code>LG</code> cmd/win; can nest <code>LC(LS(T))</code>.</td></tr>
+      <tr><td><code>&amp;mo LOWER</code></td><td>Layer active while held.</td></tr>
+      <tr><td><code>&amp;lt NAV SPACE</code></td><td>Layer-tap: hold for the layer, tap for the key.</td></tr>
+      <tr><td><code>&amp;mt LSHFT A</code></td><td>Mod-tap: hold for the modifier, tap for the key.</td></tr>
+      <tr><td><code>&amp;tog NAV</code> · <code>&amp;to NAV</code> · <code>&amp;sl NAV</code></td><td>Toggle a layer · switch to only that layer · layer for the next key.</td></tr>
+      <tr><td><code>&amp;trans</code> ▽ · <code>&amp;none</code> ✗</td><td>Use the key of the layer below · do nothing.</td></tr>
+      <tr><td><code>&amp;bt BT_SEL 0</code> · <code>&amp;bt BT_CLR</code></td><td>Select Bluetooth profile 0–4 · forget the current profile's pairing.</td></tr>
+      <tr><td><code>&amp;out OUT_TOG</code></td><td>Switch output between USB and Bluetooth.</td></tr>
+      <tr><td><code>&amp;studio_unlock</code></td><td>Unlock ZMK Studio.</td></tr>
+    </table>
+
+    <h2 id="g-commands">Commands</h2>
+    <p>Run them from the repository folder. Options go after the command: <code>make build LAYOUT=gaming-v2</code>.</p>
+
+    <div class="cmd">
+      <h3><code>make ui</code> — open this editor</h3>
+      <p>Starts the local server at <code>http://127.0.0.1:8058/</code>. On first start it creates the read-only <code>base</code> layout.
+        Option: <code>PORT=9000</code>. Needs Node.js. Stop it with Ctrl+C.</p>
+<pre><code>make ui
+PORT=9000 make ui</code></pre>
+    </div>
+
+    <div class="cmd">
+      <h3><code>make build</code> — compile locally with Docker</h3>
+      <p>Shows a menu: <code>1) config</code> (the working-tree <code>config/lily58.keymap</code>) and every saved version. Enter builds 1.
+        Compiles all targets of <code>build.yaml</code> with the same Docker image and steps as CI (identical <code>.uf2</code>), into
+        <code>firmware/&lt;layout&gt;-vN-local-&lt;sha&gt;[-dirty]/</code> with a <code>layout.txt</code>.
+        <code>-dirty</code> means <code>lily58.conf</code>, <code>west.yml</code> or <code>build.yaml</code> (and, for <code>config</code>, the keymap) had uncommitted changes.</p>
+      <p>Option: <code>LAYOUT=&lt;name&gt;-v&lt;N&gt;</code> or <code>LAYOUT=config</code> skips the menu.
+        Needs Docker Desktop running; the first build downloads the image and Zephyr (a few minutes), later builds take about 20 s.</p>
+<pre><code>make build
+make build LAYOUT=gaming-v2</code></pre>
+    </div>
+
+    <div class="cmd">
+      <h3><code>make flash</code> — guided flashing</h3>
+      <p>Shows a menu of the builds in <code>firmware/</code> (newest first; Enter picks the newest), prints its <code>layout.txt</code>,
+        then guides you: connect the half, double-tap reset, it waits for the <code>NICENANO</code> drive (up to 2 min), copies the
+        right <code>.uf2</code> and confirms the reboot.</p>
+      <p>Options: <code>SIDE=left</code> (default) · <code>right</code> · <code>both</code>; <code>DIR=firmware/&lt;folder&gt;</code> skips the menu.
+        Keymap changes only need the <b>left</b> half; flash both after changing <code>.conf</code>, <code>build.yaml</code> or the ZMK version.</p>
+<pre><code>make flash
+make flash SIDE=both
+make flash DIR=firmware/base-v1-b16df65</code></pre>
+    </div>
+
+    <div class="cmd">
+      <h3><code>make firmware</code> — download what CI built</h3>
+      <p>Downloads the firmware of the latest successful CI run for a commit into <code>firmware/&lt;layout&gt;-vN-&lt;sha&gt;/</code>,
+        named after the saved version its <code>config/lily58.keymap</code> matches (<code>unversioned-&lt;sha&gt;</code> otherwise).
+        Option: <code>REF=&lt;commit&gt;</code> (default <code>HEAD</code>). Needs the GitHub CLI (<code>gh</code>) and the commit pushed.</p>
+<pre><code>make firmware
+make firmware REF=b16df65</code></pre>
+    </div>
+
+    <div class="cmd">
+      <h3><code>make clear</code> — delete downloaded and built firmware</h3>
+      <p>Lists everything in <code>firmware/</code> and asks <code>Delete all of it? [y/N]</code>; only <code>y</code> deletes.
+        Option: <code>YES=1</code> skips the question. Does not touch <code>layouts/</code> or the Docker build cache.</p>
+<pre><code>make clear</code></pre>
+    </div>
+
+    <h2 id="g-workflows">Workflows</h2>
+    <h3>Try a layout on the keyboard (nothing committed)</h3>
+<pre><code>Editor: New layout from this → edit → Save version
+make build     # pick the version
+make flash     # pick the build, follow the steps</code></pre>
+    <h3>Make a layout the official keymap</h3>
+<pre><code>Editor: Set as config keymap
+git diff config/lily58.keymap
+git add config/lily58.keymap && git commit -m "Use gaming v2" && git push
+make firmware  # once CI is green
+make flash</code></pre>
+    <h3>Go back to the original keymap</h3>
+    <p>Select <code>base</code>, then <b>Set as config keymap</b> (and commit), or simply <code>make build LAYOUT=base-v1</code> and <code>make flash</code>.</p>
+    <h3>Flash both halves</h3>
+    <p>Only needed after changing <code>config/lily58.conf</code>, <code>build.yaml</code> or the ZMK version: <code>make flash SIDE=both</code>.</p>
+
+    <h2 id="g-trouble">Troubleshooting</h2>
+    <table>
+      <tr><th>Symptom</th><th>Fix</th></tr>
+      <tr><td><code>Docker is not running</code></td><td>Start Docker Desktop, then run <code>make build</code> again.</td></tr>
+      <tr><td><code>NICENANO</code> never appears</td><td>Use a data USB cable (not charge-only) and double-tap reset quickly. <code>make flash</code> waits 2 minutes.</td></tr>
+      <tr><td>Flashed, but keys did not change</td><td>ZMK Studio changes stored on the keyboard override the keymap: use <i>Restore Stock Settings</i> in Studio.</td></tr>
+      <tr><td>Right half dead after flashing</td><td>Flash <code>settings_reset</code> on both halves, then the left and right firmware again (see README).</td></tr>
+      <tr><td>Build folder says <code>unversioned</code></td><td>The keymap built does not match any saved version: save it as a version first.</td></tr>
+      <tr><td>Build failed</td><td>The output names the keymap line (e.g. an unknown keycode). Fix it in the editor and build again; failed builds leave no folder.</td></tr>
+    </table>
+  </article>
 </main>
 
 <script type="module">
@@ -358,6 +610,18 @@ $('delete-layer').onclick = () => edit((d) => {
   d.layers = deleteLayer(d.base, d.layers, d.layers[d.current].name);
   d.current = Math.min(d.current, d.layers.length - 1);
 });
+
+// Editor | Guide view switch, kept in the URL hash (#guide) so it survives reloads and can be linked.
+function showView(view) {
+  $('editor-view').hidden = view !== 'editor';
+  $('guide-view').hidden = view !== 'guide';
+  for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.view === view);
+  if (view === 'editor') history.replaceState(null, '', location.pathname);
+  else if (!location.hash.startsWith('#g')) history.replaceState(null, '', '#guide'); // keep #g-<section> links
+}
+for (const b of $('views').children) b.onclick = () => showView(b.dataset.view);
+showView(location.hash.startsWith('#g') ? 'guide' : 'editor');
+if (location.hash.startsWith('#g-')) document.querySelector(location.hash)?.scrollIntoView();
 
 window.addEventListener('beforeunload', (e) => { if ([...drafts.values()].some((d) => d.dirty)) e.preventDefault(); });
 
