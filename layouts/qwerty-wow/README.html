@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qwerty-wow: WoW on the Lily58 left half</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; the keyboard diagram is the recurring instrument, shown as a cost map and per layer. */
+:root {
+  --bg: #F1F4F2; --surface: #FFFFFF; --fg: #17211E; --muted: #56645F; --line: #D3DBD7;
+  --accent: #0E6B5C;
+  --rot: #0E6B5C; --cd: #8A5A00; --def: #2C4BA3; --int: #A3324A; --util: #66736E; --move: #17211E; --sys: #66736E;
+  --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1412; --surface: #151D1A; --fg: #E3EBE7; --muted: #94A39D; --line: #293430;
+  --accent: #4CC2A9; --rot: #4CC2A9; --cd: #E2AB3E; --def: #8FA9F1; --int: #EF8097; --util: #9AA7A2; --move: #E3EBE7; --sys: #9AA7A2;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0E1412; --surface: #151D1A; --fg: #E3EBE7; --muted: #94A39D; --line: #293430;
+  --accent: #4CC2A9; --rot: #4CC2A9; --cd: #E2AB3E; --def: #8FA9F1; --int: #EF8097; --util: #9AA7A2; --move: #E3EBE7; --sys: #9AA7A2;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 860px; margin: 0 auto; padding-block: 40px 72px; display: grid; gap: 56px; }
+section { display: grid; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; font-weight: 600; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+.eyebrow { font: 600 0.75rem/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.15rem; color: var(--fg); }
+.muted { color: var(--muted); }
+
+.tag { display: inline-block; font: 500 0.7rem/1 var(--mono); padding: 3px 5px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); vertical-align: 1px; }
+.tag.m { color: var(--rot); border-color: color-mix(in srgb, var(--rot) 45%, transparent); }
+.tag.d { color: var(--def); border-color: color-mix(in srgb, var(--def) 45%, transparent); }
+.tag.a { color: var(--cd); border-color: color-mix(in srgb, var(--cd) 45%, transparent); }
+
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.verdict > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.verdict b { font-family: var(--display); font-weight: 600; }
+
+/* Keyboard */
+.board-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 16px 22px; display: grid; gap: 14px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { font: 500 0.85rem/1 var(--display); letter-spacing: 0.03em; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 560px; padding-bottom: 18px; }
+.key { position: relative; aspect-ratio: 1 / 0.92; border-radius: 6px; border: 1px solid var(--line); background: var(--surface);
+  display: grid; grid-template-rows: auto 1fr auto; padding: 4px 5px; min-width: 0; transform: translateY(var(--y, 0)); }
+.key .phys { font: 500 0.62rem/1 var(--mono); color: var(--muted); }
+.key .role { font: 600 0.7rem/1.15 var(--body); align-self: center; overflow-wrap: anywhere; }
+.key .sends { font: 500 0.66rem/1 var(--mono); color: var(--muted); justify-self: end; }
+.key.c-rot { --c: var(--rot); } .key.c-cd { --c: var(--cd); } .key.c-def { --c: var(--def); } .key.c-int { --c: var(--int); }
+.key.c-util { --c: var(--util); } .key.c-move { --c: var(--move); } .key.c-sys { --c: var(--sys); }
+.key[class*="c-"] { background: color-mix(in srgb, var(--c) 13%, var(--surface)); border-color: color-mix(in srgb, var(--c) 45%, var(--surface)); }
+.key.c-move { background: color-mix(in srgb, var(--move) 82%, var(--surface)); }
+.key.c-move .role, .key.c-move .phys, .key.c-move .sends { color: var(--surface); }
+.key.pass { opacity: 0.45; }
+.key.held { background: var(--fg); border-color: var(--fg); }
+.key.held .role, .key.held .phys, .key.held .sends { color: var(--bg); }
+.key.t1 { background: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+.key.t2 { background: color-mix(in srgb, var(--accent) 34%, var(--surface)); }
+.key.t3 { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+.key.t4 { background: var(--surface); border-style: dashed; }
+.key.t1 .role { color: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.8rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+.caption { font-size: 0.85rem; color: var(--muted); max-width: 68ch; }
+@media (max-width: 480px) { .key .role { font-size: 0.6rem; } .key .phys, .key .sends { font-size: 0.56rem; } .board { gap: 4px; } }
+
+/* Tables and code */
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font: 600 0.75rem/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+pre { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font: 0.78rem/1.55 var(--mono); }
+.pill { display: inline-block; font: 600 0.72rem/1 var(--display); letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 7px; border-radius: 4px; white-space: nowrap; }
+.pill.safe { color: var(--rot); background: color-mix(in srgb, var(--rot) 14%, transparent); }
+.pill.grey { color: var(--util); background: color-mix(in srgb, var(--util) 16%, transparent); }
+.pill.risky { color: var(--cd); background: color-mix(in srgb, var(--cd) 16%, transparent); }
+.pill.banned { color: var(--int); background: color-mix(in srgb, var(--int) 16%, transparent); }
+ol.steps, ul.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width: 68ch; }
+.biblio { display: grid; gap: 20px; }
+.biblio ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.88rem; }
+.biblio li { overflow-wrap: anywhere; }
+footer { font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid; gap:14px">
+    <span class="eyebrow">Lily58 · ZMK · layout qwerty-wow v1</span>
+    <h1>WoW on the Lily58 left half</h1>
+    <p class="lede">Three gaming layers for World of Warcraft on the left half: <b>ESDF movement in every layer, the two extra layers held with the thumb</b>, and every key sending one plain keycode that is unique across the three layers.</p>
+    <p class="muted">With ESDF the ring, middle and index fingers all carry movement. While you strafe forward only the pinky and the thumb are free, and the pinky is the slowest and most fatigable finger in the tapping data. So the layer holds sit on the thumbs, and A and Z stay ability keys. The WoW layers are for gaming only: chat is typed on another keyboard.</p>
+  </header>
+
+  <section>
+    <div class="verdict">
+      <div><span class="eyebrow">Keep</span><b>ESDF → WASD in firmware</b><span class="muted">Frees Q, A and Z; WoW's default movement binds keep working.</span></div>
+      <div><span class="eyebrow">Layers</span><b>Layer holds on the thumbs</b><span class="muted">Thumb next to Space holds WOW_LOWER; the next one out holds WOW_RAISE.</span></div>
+      <div><span class="eyebrow">Skip</span><b>ZMK macros for combat</b><span class="muted">In-game <code>/macro</code> does the same with no policy risk.</span></div>
+    </div>
+    <p class="caption">Evidence tags used below: <span class="tag m">M</span> measured, peer-reviewed data · <span class="tag d">D</span> design rationale from layout authors, not measured · <span class="tag a">A</span> anecdote or practitioner opinion. No study tested gaming keyboards directly, so every per-key recommendation is an inference.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Fingers</span>
+    <h2>While you move, only the pinky and thumb are free</h2>
+    <div class="scroll"><table>
+      <tr><th>Digit</th><th>Job in ESDF</th><th>What the evidence says</th></tr>
+      <tr><td>Index</td><td>F (strafe right)</td><td>Most independent finger: moves on its own over ~61% of its flexion range; fastest and least fatigable in a 30 s tapping test (n=370) <span class="tag m">M</span></td></tr>
+      <tr><td>Middle</td><td>E / D (forward, back)</td><td>Loses 23±29° of range when its neighbours are held still, so C and 3 are harder to reach while strafing <span class="tag m">M</span></td></tr>
+      <tr><td>Ring</td><td>S (strafe left)</td><td>Most "enslaved" finger: moves 40–64% as far as its neighbour. Lifting it to W or X is the worst move in the hand <span class="tag m">M</span></td></tr>
+      <tr><td>Pinky</td><td>Free: Q, A, Z, Shift, Ctrl, Tab</td><td>Slowest finger and the one that slows most under repetition <span class="tag m">M</span>. Pinky strain from held modifiers is described by clinicians and vendors, not trials <span class="tag a">A</span></td></tr>
+      <tr><td>Thumb</td><td>Space (jump), Alt</td><td>Outside the four-finger enslaving system. Layout authors put layer access on the thumbs <span class="tag d">D</span>. Thumb data is from phones only: neutral posture performs best <span class="tag m">M</span></td></tr>
+    </table></div>
+    <p class="caption">Survey numbers on gaming wrist pain disagree widely (36% in US collegiate players, 6.25% in Danish players), so the size of the RSI risk is not known.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Key cost</span>
+    <h2>Which keys are cheap with ESDF</h2>
+    <p>Home keys cost least, a one-row reach along the finger's own column is cheap, sideways reaches cost more and diagonal reaches to the centre columns cost most <span class="tag d">D</span>. Players rank the number row higher than layout theory does <span class="tag a">A</span>. On this board the middle finger rests on E, so 3 and 4 are mid-tier while 1, 2 and 5 stay expensive.</p>
+    <div class="board-wrap">
+      <div class="tabs" role="group" aria-label="Keyboard view" id="views"></div>
+      <div class="board" id="board" aria-live="polite"></div>
+      <div class="legend" id="legend"></div>
+      <p class="caption" id="view-note"></p>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Allocation</span>
+    <h2>What goes where</h2>
+    <ul class="plain">
+      <li><b>Best keys to the most-pressed abilities</b>, not the strongest ones <span class="tag a">A</span>. Rotation on R, V, C, 3, 4; the interrupt on G, as ESDF players advise.</li>
+      <li><b>Defensives stay on the base layer</b>, unmodified, so they are instant in a panic. A held layer costs the same as a held modifier, so the same rule keeps them off both layers <span class="tag a">A</span>.</li>
+      <li><b>Same physical key, same family</b>: put a variant on the key of its base ability (focus interrupt on G in WOW_LOWER), like the Kick on F / focus Kick on Shift+F pattern <span class="tag a">A</span>.</li>
+      <li><b>WOW_LOWER = combat secondary</b> on the thumb next to Space; <b>WOW_RAISE = non-combat</b> one key further out. Razer's own Hypershift example shrinks an 18-key base to 5 keys on the held layer <span class="tag a">A</span>.</li>
+      <li><b>About 16–35 combat binds</b> is what most players report; this layout gives ~17 on the base layer plus ~15 per layer <span class="tag a">A</span>.</li>
+    </ul>
+    <p class="caption">Use the WOW, WOW_LOWER and WOW_RAISE tabs on the keyboard above to see the role and the keycode each physical key sends. Tanks: treat active mitigation as rotational. Healers: one <code>[@mouseover,help][]</code> macro per spell does more than any firmware trick.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">How it works</span>
+    <h2>The layout in the firmware</h2>
+    <p>The keymap is <code>layouts/qwerty-wow/v001.keymap</code>: the normal QWERTY, LOWER, RAISE and ADJUST layers plus three WoW layers. Every left-half key is written explicitly in each WoW layer, so the file and the editor show what each key sends.</p>
+    <div class="scroll"><table>
+      <tr><th>Action</th><th>Keys</th><th>Binding</th></tr>
+      <tr><td>Enter WoW mode</td><td>Hold LOWER + RAISE (ADJUST), tap physical W</td><td><code>&amp;to WOW</code> on ADJUST</td></tr>
+      <tr><td>Combat layer</td><td>Hold the thumb key next to Space</td><td><code>&amp;mo WOW_LOWER</code></td></tr>
+      <tr><td>Utility layer</td><td>Hold the next thumb key out</td><td><code>&amp;mo WOW_RAISE</code></td></tr>
+      <tr><td>Back to typing</td><td>Tap RAISE on the right half</td><td><code>&amp;to QWERTY</code>, turns every WoW layer off</td></tr>
+    </table></div>
+<pre>wow_layer {
+    display-name = "WOW";
+    bindings = &lt;
+&amp;kp ESC    &amp;kp N1  &amp;kp N2  &amp;kp N3    &amp;kp N4         &amp;kp N5          ...
+&amp;kp TAB    &amp;kp Q   &amp;kp E   &amp;kp W     &amp;kp R          &amp;kp T           ...
+&amp;kp LSHFT  &amp;kp F   &amp;kp A   &amp;kp S     &amp;kp D          &amp;kp G           ...
+&amp;kp LCTRL  &amp;kp Z   &amp;kp X   &amp;kp C     &amp;kp V          &amp;kp B          &amp;kp LBKT  ...
+                           &amp;kp LALT  &amp;mo WOW_RAISE  &amp;mo WOW_LOWER  &amp;kp SPACE  ...  &amp;to QWERTY ...
+    &gt;;
+};</pre>
+    <ul class="plain">
+      <li><b>Movement</b>: physical E S D F send W A S D in all three layers. Physical W sends <code>E</code> and A sends <code>F</code>, the two letters the remap left free.</li>
+      <li><b>Unique keycodes</b>: every ability key sends a different keycode in WOW, WOW_LOWER and WOW_RAISE (numbers, letters, F-keys, punctuation; no F4, so Alt+F4 cannot close the game). WoW sees each layer and key pair as its own bind.</li>
+      <li><b>Shared on purpose</b>: ESDF, Space, ESC, Tab, Shift, Ctrl and Alt send the same in every layer, so you can move, jump, target, cancel and use modifiers from any of them.</li>
+      <li><b>The cost</b>: no jump and no Alt while a layer is held, because the same thumb does both. Layers carry cooldowns and utility, which you rarely press mid-jump. If it matters, put <code>&amp;kp SPACE</code> on a pinky key of that layer.</li>
+      <li><b>Kept simple on purpose</b>: <code>&amp;mo</code> (instant), no <code>&amp;lt</code> (200 ms tapping term), no combos (50 ms window misfires when mashing), 6-key rollover (layer keys send nothing; NKRO only adds BIOS risk). Debounce, 1 ms USB polling and the ~3.75 ms split link are negligible <span class="tag d">D</span>.</li>
+      <li><b>Modified keycodes</b> like <code>&amp;kp LA(N1)</code> only as overflow, and prefer Alt: Shift/Ctrl + number already have WoW default binds <span class="tag a">A</span>.</li>
+      <li><b>Build and flash</b>: <code>make build LAYOUT=qwerty-wow-v1</code>, then <code>make flash</code>. The left half is the central and goes on USB; the right half keeps working over BLE.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="eyebrow">In game</span>
+    <h2>Setup and tests in WoW</h2>
+    <ol class="steps">
+      <li>Bind <b>Strafe Left = A</b> and <b>Strafe Right = D</b> (physical S and F). "Never turn with the keyboard" is Skill Capped's one non-negotiable rule; turn with the mouse.</li>
+      <li>Unbind Q and E from their default strafe actions; physical Q and W send them and become ability keys.</li>
+      <li>Bind each layer key with the action bar addon or the Keybindings menu. With Bartender4, <code>/kb</code> and hover a button.</li>
+      <li>Use in-game macros for targeting: <code>@mouseover</code>, <code>@focus</code>, <code>@cursor</code>, <code>[mod:alt]</code>.</li>
+      <li>Test before relying on: whether a modified keycode pressed while moving interrupts movement; whether F13–F24 bind at all on retail; Shift + numpad (collides with NumLock).</li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="eyebrow">Macros and policy</span>
+    <h2>Blizzard never wrote "one key, one action"</h2>
+    <p>The EULA bans bots ("automated control of a Game") and cheats. The 2021 policy bans input broadcasting to several clients. Support declines to rule on keybinds and macros. The one-press-one-action rule comes from players on the official forums, with no staff replies, and no ban for a firmware macro alone was found <span class="tag a">A</span>.</p>
+    <div class="scroll"><table>
+      <tr><th>Status</th><th>ZMK construct</th><th>Reading</th></tr>
+      <tr><td><span class="pill safe">Safe</span></td><td><code>&amp;kp</code> one keycode, <code>&amp;kp LA(N1)</code>, <code>&amp;mo</code>, <code>&amp;to</code>, ESDF→WASD remap</td><td>One press, one input; indistinguishable from a normal keyboard</td></tr>
+      <tr><td><span class="pill safe">Preferred</span></td><td>In-game <code>/macro</code> with <code>@mouseover</code>, <code>@focus</code>, <code>[mod:]</code></td><td>The client runs it under its own one-ability-per-press rules</td></tr>
+      <tr><td><span class="pill grey">Grey</span></td><td>ZMK macro typing a chat or slash command; <code>&amp;kt W</code> autorun</td><td>Many key events, no combat effect. Use the in-game macro or autorun bind instead</td></tr>
+      <tr><td><span class="pill risky">Risky</span></td><td>Firmware macro tapping two or more abilities; delays to beat the GCD; turbo</td><td>Matches the community definition of automation</td></tr>
+      <tr><td><span class="pill banned">Banned</span></td><td>Input broadcasting to several clients</td><td>Explicit 2021 policy</td></tr>
+    </table></div>
+    <p class="caption">ZMK macros tap with 15 ms waits and 30 ms taps by default, so a 20-character chat line takes about a second. Fine for UI, useless for combat. Recommendation: define none for WoW.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Limits</span>
+    <h2>What the evidence does not cover</h2>
+    <ul class="plain">
+      <li>No study measures pressing accuracy while other fingers hold movement keys, or thumb fatigue on a physical keyboard.</li>
+      <li>The cost map is design rationale anchored on finger data, not a measured map. The carpalx effort model could not be retrieved.</li>
+      <li>No WoW layout for a Lily58 or Corne was found; Reddit could not be searched.</li>
+      <li>Which thumb key sits under your relaxed thumb depends on your hand and case. Check it before flashing. If W or X breaks your strafing in play, that beats the table.</li>
+    </ul>
+  </section>
+
+  <section class="biblio">
+    <span class="eyebrow">Bibliography</span>
+    <h2>Sources</h2>
+    <div><h3>Measured <span class="tag m">M</span></h3><ul>
+      <li>van den Noort et al. 2016, variable and asymmetric range of enslaving. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5167409/" target="_blank" rel="noopener">PMC5167409</a></li>
+      <li>Zatsiorsky / Latash group, finger enslaving. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2481561" target="_blank" rel="noopener">PMC2481561</a></li>
+      <li>Heimhofer et al. 2024, finger tapping speed and fatigability (n=370). <a href="https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2024.1427336/full" target="_blank" rel="noopener">Frontiers in Human Neuroscience</a></li>
+      <li>Pianists vs non-musicians finger speed. <a href="https://pubmed.ncbi.nlm.nih.gov/15784948/" target="_blank" rel="noopener">PubMed 15784948</a></li>
+      <li>Radwin et al. 1992, finger force sharing. <a href="https://ergo.wisc.edu/wp-content/uploads/sites/901/2020/04/Radwin-et-al-1992.pdf" target="_blank" rel="noopener">ergo.wisc.edu (PDF)</a></li>
+      <li>DiFrancisco-Donoghue et al. 2019, collegiate esports injuries. <a href="https://bmjopensem.bmj.com/content/5/1/e000467" target="_blank" rel="noopener">BMJ Open SEM</a></li>
+      <li>Lindberg et al. 2020, Danish esports athletes. <a href="https://bmjopensem.bmj.com/content/6/1/000799" target="_blank" rel="noopener">BMJ Open SEM</a></li>
+      <li>Thumb posture and motor performance on mobile devices. <a href="https://pubmed.ncbi.nlm.nih.gov/22858316/" target="_blank" rel="noopener">PubMed 22858316</a></li>
+      <li>Trudeau et al. 2013, split tablet keyboards. <a href="https://dx.doi.org/10.1371%2Fjournal.pone.0067525" target="_blank" rel="noopener">PLOS ONE</a></li>
+      <li>Cornell ergonomics, split keyboards. <a href="https://ergo.human.cornell.edu/AHTutorials/aben10299/tsld071.htm" target="_blank" rel="noopener">ergo.human.cornell.edu</a></li>
+    </ul></div>
+    <div><h3>Design rationale and documentation <span class="tag d">D</span></h3><ul>
+      <li>Workman layout principles. <a href="https://workmanlayout.org/" target="_blank" rel="noopener">workmanlayout.org</a></li>
+      <li>Miryoku reference docs. <a href="https://github.com/manna-harbour/miryoku/tree/master/docs/reference" target="_blank" rel="noopener">github.com/manna-harbour/miryoku</a></li>
+      <li>ZMK docs: <a href="https://zmk.dev/docs/keymaps/behaviors/macros" target="_blank" rel="noopener">Macros</a>, <a href="https://zmk.dev/docs/config/behaviors" target="_blank" rel="noopener">Behavior config</a>, <a href="https://zmk.dev/docs/keymaps/behaviors/hold-tap" target="_blank" rel="noopener">Hold-Tap</a>, <a href="https://zmk.dev/docs/keymaps/combos" target="_blank" rel="noopener">Combos</a>, <a href="https://zmk.dev/docs/keymaps/behaviors/layers" target="_blank" rel="noopener">Layers</a>, <a href="https://zmk.dev/docs/config/system" target="_blank" rel="noopener">System config</a>, <a href="https://zmk.dev/docs/features/split-keyboards" target="_blank" rel="noopener">Split</a>, <a href="https://zmk.dev/docs/features/debouncing" target="_blank" rel="noopener">Debouncing</a>, <a href="https://zmk.dev/docs/keymaps/behaviors/key-toggle" target="_blank" rel="noopener">Key Toggle</a></li>
+      <li>Warcraft Wiki, macro conditionals. <a href="https://warcraft.wiki.gg/wiki/Macro_conditionals" target="_blank" rel="noopener">warcraft.wiki.gg</a></li>
+      <li>Razer Tartarus V2 Pro. <a href="https://www.razer.com/gaming-keypads/razer-tartarus-v2-pro" target="_blank" rel="noopener">razer.com</a></li>
+    </ul></div>
+    <div><h3>Official Blizzard</h3><ul>
+      <li>Blizzard EULA (rev. 21 March 2024). <a href="https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement" target="_blank" rel="noopener">blizzard.com</a></li>
+      <li>Policy update for input broadcasting software (2021). <a href="https://news.blizzard.com/en-us/article/23558957/policy-update-for-input-broadcasting-software" target="_blank" rel="noopener">news.blizzard.com</a></li>
+      <li>Combat philosophy and addon disarmament in Midnight. <a href="https://news.blizzard.com/en-us/article/24246290/combat-philosophy-and-addon-disarmament-in-midnight" target="_blank" rel="noopener">news.blizzard.com</a></li>
+      <li>Blizzard Support, AddOns, macros and keybinds. <a href="https://us.support.blizzard.com/en/article/47368" target="_blank" rel="noopener">support.blizzard.com</a></li>
+    </ul></div>
+    <div><h3>Practitioner guides and anecdote <span class="tag a">A</span></h3><ul>
+      <li>Skill Capped, WoW keybindings guide (Midnight). <a href="https://www.skill-capped.com/wowarticles/general/keybindings-guide/" target="_blank" rel="noopener">skill-capped.com</a></li>
+      <li>Engadget 2011, ESDF and the roaming index finger. <a href="https://www.engadget.com/2011/03/08/blood-sport-pvp-keybindings-esdf-and-roaming-index-finger-v/" target="_blank" rel="noopener">engadget.com</a></li>
+      <li>Method, Havoc DH interface and macros (12.1.5). <a href="https://www.method.gg/guides/havoc-demon-hunter/interface-and-macros" target="_blank" rel="noopener">method.gg</a></li>
+      <li>Blizzard forums: <a href="https://us.forums.blizzard.com/en/wow/t/anyone-else-use-esdf-instead-of-wasd/1970188" target="_blank" rel="noopener">ESDF vs WASD</a>, <a href="https://us.forums.blizzard.com/en/wow/t/how-do-you-use-your-keybinds/403257" target="_blank" rel="noopener">How do you use your keybinds</a>, <a href="https://us.forums.blizzard.com/en/wow/t/the-definitive-keybind-tier-list/471328" target="_blank" rel="noopener">Keybind tier list</a>, <a href="https://us.forums.blizzard.com/en/wow/t/razer-tartatus-pro-keybindings/450504" target="_blank" rel="noopener">Tartarus keybindings</a>, <a href="https://us.forums.blizzard.com/en/wow/t/i-am-looking-for-an-official-interpretation-of-the-tos-on-the-usage-of-hardware-macros-to-avoid-rsi/1415005" target="_blank" rel="noopener">Hardware macros and RSI</a>, <a href="https://us.forums.blizzard.com/en/wow/t/using-a-programmable-keyboard-to-overcome-wrist-issues/1298193" target="_blank" rel="noopener">Programmable keyboard</a>, <a href="https://us.forums.blizzard.com/en/wow/t/suggestion-f13-f24-keys/207411" target="_blank" rel="noopener">F13–F24</a>, <a href="https://us.forums.blizzard.com/en/wow/t/shift-numpad5-is-null/762523" target="_blank" rel="noopener">Shift+NumPad5</a>, <a href="https://us.forums.blizzard.com/en/wow/t/fyi-possible-ban-situation/2188198" target="_blank" rel="noopener">Possible ban situation</a></li>
+      <li>MMO-Champion, how many binds do you use. <a href="https://www.mmo-champion.com/threads/1951617-How-many-binds-do-you-use/page5" target="_blank" rel="noopener">mmo-champion.com</a></li>
+      <li>Dygma, thumb keys vs home-row mods. <a href="https://dygma.com/blogs/ergonomics/home-row-modifiers-vs-thumbkeys" target="_blank" rel="noopener">dygma.com</a></li>
+      <li>Attack Shark, pinky fatigue in MMOs (vendor). <a href="https://attackshark.com/blogs/knowledges/ergonomic-shift-mapping-mmo-pinky-fatigue" target="_blank" rel="noopener">attackshark.com</a></li>
+      <li>1-hp.org, pinky-side wrist pain from gaming (clinical, not peer-reviewed). <a href="https://1-hp.org/pinky-side-wrist-pain-from-gaming/" target="_blank" rel="noopener">1-hp.org</a></li>
+    </ul></div>
+  </section>
+
+  <footer>Research compiled 27 Nov 2026; layout <code>qwerty-wow</code> v1, 28 Nov 2026.</footer>
+</main>
+
+<script>
+// Physical layout of the Lily58 left half: position -> [row, col]. Column stagger and thumb arc in px.
+const POS = {
+  0:[0,0],1:[0,1],2:[0,2],3:[0,3],4:[0,4],5:[0,5],
+  12:[1,0],13:[1,1],14:[1,2],15:[1,3],16:[1,4],17:[1,5],
+  24:[2,0],25:[2,1],26:[2,2],27:[2,3],28:[2,4],29:[2,5],
+  36:[3,0],37:[3,1],38:[3,2],39:[3,3],40:[3,4],41:[3,5],42:[3,6],
+  50:[4,3],51:[4,4],52:[4,5],53:[4,6],
+};
+const STAGGER = [10, 10, 4, 0, 4, 8, 8];
+const ARC = [0, 0, 0, 0, 3, 8, 16];
+const PHYS = {0:'ESC',1:'1',2:'2',3:'3',4:'4',5:'5',12:'TAB',13:'Q',14:'W',15:'E',16:'R',17:'T',24:'SHFT',25:'A',26:'S',27:'D',28:'F',29:'G',
+  36:'CTRL',37:'Z',38:'X',39:'C',40:'V',41:'B',42:'[',50:'ALT',51:'GUI',52:'LWR',53:'SPC'};
+const MOVE = {15:['Forward','W'],26:['Strafe L','A'],27:['Back','S'],28:['Strafe R','D']};
+
+// Cost tiers from the report (design rationale anchored on finger data).
+const TIER = {16:1,40:1,29:1,52:1, 39:2,3:2,4:2,17:2,41:2,13:2,25:2, 14:3,38:3,37:3,1:3,2:3,5:3, 12:4,24:4,36:4,42:4,0:4,50:4};
+
+// Layout v1: [role, category, sends]. Missing positions on sub-layers pass through to WOW.
+const BASE = {
+  0:['Menu','sys','ESC'],1:['Situational','util','1'],2:['Situational','util','2'],3:['Rotation 4','rot','3'],4:['Rotation 5','rot','4'],5:['Situational','util','5'],
+  12:['Target','sys','TAB'],13:['Gap closer','cd','Q'],14:['Mid-freq','cd','E'],16:['Rotation 1','rot','R'],17:['Short CD','cd','T'],
+  24:['Shift','sys','SHFT'],25:['Defensive','def','F'],29:['Interrupt','int','G'],
+  36:['Ctrl','sys','CTRL'],37:['Trinket','cd','Z'],38:['Long CD','cd','X'],39:['Rotation 3','rot','C'],40:['Rotation 2','rot','V'],41:['Utility','util','B'],42:['Rare','util','['],
+  50:['Alt','sys','ALT'],51:['hold RAISE','held',''],52:['hold LOWER','held',''],53:['Jump','sys','SPC'],
+};
+const LOWER = {
+  1:['Rare utility','util','0'],2:['Rare utility','util','9'],3:['Long CD','cd','8'],4:['Long CD','cd','7'],5:['Rare utility','util','6'],
+  13:['@cursor var.','cd','P'],14:['Situational','util','O'],16:['Major CD','cd','U'],17:['Stun / CC','int','Y'],
+  25:['Def. variant','def','J'],29:['Focus kick','int','H'],
+  37:['Situational CC','int','K'],38:['Situational CC','int','.'],39:['AoE variant','rot',','],40:['Burst CD 2','cd','M'],41:['CC variant','int','N'],42:['Free','util',']'],
+};
+const RAISE = {
+  1:['Rare utility','util','F1'],2:['Rare utility','util','F2'],3:['Profession','util','F3'],4:['UI panel','util','F5'],5:['Rare utility','util','F6'],
+  13:['Flying mount','util','F7'],14:['UI toggle','util','F8'],16:['Mount','util','F9'],17:['Toy','util','F10'],
+  25:['OOC buff','util','L'],29:['Hearthstone','util','F11'],
+  37:['/pull','util',';'],38:['/readycheck','util','F12'],39:['Markers','util','-'],40:['Food / drink','util','='],41:['Toy','util','\\'],42:['Free','util','`'],
+};
+
+const VIEWS = {
+  cost: { label: 'Cost map', note: 'Darker = cheaper to press while moving. Dashed = most expensive. Thumb 51 is unrated: it holds the less-used layer.' },
+  wow: { label: 'WOW', note: 'Base layer. Bottom right = keycode the key sends. A sends F; Z sends Z; the two middle thumb keys hold the layers.' },
+  lower: { label: 'WOW_LOWER', note: 'Held with the thumb next to Space. Combat secondary: variants sit on the key of their base ability. Dimmed keys pass through to WOW.' },
+  raise: { label: 'WOW_RAISE', note: 'Held with the second thumb key. Non-combat and utility; F4 is left out so Alt+F4 cannot close the game. Dimmed keys pass through to WOW.' },
+};
+let view = 'cost';
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function keyFor(pos) {
+  const [r, c] = POS[pos];
+  const k = el('div', 'key');
+  k.style.gridRow = r + 1; k.style.gridColumn = c + 1;
+  k.style.setProperty('--y', (r === 4 ? ARC[c] : STAGGER[c]) + 'px');
+  let role = '', sends = '';
+  if (view === 'cost') {
+    if (MOVE[pos]) { k.classList.add('c-move'); role = MOVE[pos][0]; }
+    else if (pos === 53) { k.classList.add('t2'); role = 'Jump'; }
+    else if (TIER[pos]) { k.classList.add('t' + TIER[pos]); role = 'Tier ' + TIER[pos]; }
+    else { role = 'unrated'; }
+  } else {
+    const layer = view === 'wow' ? BASE : view === 'lower' ? LOWER : RAISE;
+    const heldPos = view === 'lower' ? 52 : view === 'raise' ? 51 : null;
+    if (MOVE[pos]) { k.classList.add('c-move'); [role, sends] = MOVE[pos]; }
+    else if (pos === heldPos) { k.classList.add('held'); role = 'held'; }
+    else if (layer[pos]) {
+      const [r2, cat, s] = layer[pos];
+      k.classList.add(cat === 'held' ? 'c-sys' : 'c-' + cat); role = r2; sends = s;
+    } else {
+      const b = BASE[pos]; k.classList.add('pass');
+      if (b) { k.classList.add(b[1] === 'held' ? 'c-sys' : 'c-' + b[1]); role = b[0]; sends = b[2]; }
+    }
+  }
+  k.append(el('span', 'phys', PHYS[pos]), el('span', 'role', role), el('span', 'sends', sends));
+  k.title = `Position ${pos} (${PHYS[pos]}): ${role}${sends ? ' · sends ' + sends : ''}`;
+  return k;
+}
+
+function legend() {
+  const items = view === 'cost'
+    ? [['Tier 1', 'color-mix(in srgb, var(--accent) 60%, var(--surface))'], ['Tier 2', 'color-mix(in srgb, var(--accent) 34%, var(--surface))'], ['Tier 3', 'color-mix(in srgb, var(--accent) 15%, var(--surface))'], ['Tier 4', 'var(--surface)'], ['Movement', 'var(--move)']]
+    : [['Rotation', 'var(--rot)'], ['Cooldown', 'var(--cd)'], ['Defensive', 'var(--def)'], ['Interrupt / CC', 'var(--int)'], ['Utility', 'var(--util)'], ['Movement', 'var(--move)'], ['Held layer', 'var(--fg)']];
+  $('legend').replaceChildren(...items.map(([t, c]) => { const s = el('span'); const i = el('i'); i.style.background = c; s.append(i, document.createTextNode(t)); return s; }));
+}
+
+const $ = (id) => document.getElementById(id);
+function render() {
+  $('views').replaceChildren(...Object.entries(VIEWS).map(([id, v]) => {
+    const b = el('button', null, v.label); b.type = 'button'; b.setAttribute('aria-pressed', id === view);
+    b.onclick = () => { view = id; render(); }; return b;
+  }));
+  $('board').replaceChildren(...Object.keys(POS).map(Number).map(keyFor));
+  $('view-note').textContent = VIEWS[view].note;
+  legend();
+}
+render();
+</script>
+</body>
+</html>
