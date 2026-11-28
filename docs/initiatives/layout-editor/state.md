@@ -256,3 +256,53 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
   build still byte-identical to CI.
 - Limit: two different uncommitted states of the same commit share the `-dirty` folder name; the
   latest successful build wins.
+
+## Iteration 6 (2026-11-27): guided flashing
+
+- Feedback F-6 (user): automate the upload; manual reset is fine, CLI must guide step by step.
+  New AC-26 in the spec.
+- Changes: `scripts/flash.sh`, `make flash [SIDE=left|right|both] [DIR=…]`. Knobs for testing
+  without hardware: `NICENANO=<path>` (mount point), `FLASH_TIMEOUT=<s>`.
+- Evidence (simulated drive, `scratchpad/fake-nicenano.sh`: appears after 2 s with `INFO_UF2.TXT`,
+  disappears 1 s after a `.uf2` lands):
+  - `make flash`: picked newest `firmware/base-v1-local-9669318`, printed layout.txt and steps
+    1–3, received `.uf2` byte-identical to the build, exit 0.
+  - `SIDE=both DIR=firmware/base-v1-b16df65`: left then right, each received file identical.
+  - `SIDE=middle`, `DIR=firmware/nope`, drive never appears (`FLASH_TIMEOUT=3`) → clear
+    messages, make exits with error.
+- Not verified: a real nice!nano (mount name, `cp -X` on the real drive, reboot timing). AC-26
+  stays unverified on hardware until the user runs `make flash`; that run also closes AC-11.
+- Follow-up F-7 (user): choose which build to flash. AC-26 superseded by AC-27 (build menu).
+  Evidence (simulated drive): menu lists 3 builds newest first with layout/commit/local|CI/dirty/
+  date; Enter → newest flashed (identical file); `3` → `base-v1-b16df65` flashed (identical);
+  `9` and `x` → "Invalid choice … (pick 1-3)", error exit; `DIR=` → no menu. Also exercised:
+  drive already mounted → "assuming it is the LEFT half". A first attempt piped through `head`
+  broke the pipe (test harness mistake, not a script defect) and was rerun.
+- Follow-up F-8 (user): `make build` should follow the same menu logic and let the user choose
+  the layout. AC-25 superseded by AC-28. `scripts/build-local.sh` stages `config/` with the chosen
+  keymap in `firmware/.cfg-*` (removed on exit) and mounts it read-only; container side unchanged.
+  Evidence (Docker, tree `efab0fc`): menu `1) config (matches base-v1)`, `2) base-v1`, `3) WOW-v1`;
+  `3` → `firmware/WOW-v1-local-efab0fc/` with `source: layouts/WOW/v001.keymap`, `.uf2` identical
+  to the base-v1 build (WOW v1 = base + header comment); `LAYOUT=base-v1` → no menu; Enter →
+  working tree; `LAYOUT=nope-v9` → "Unknown LAYOUT… Available: config base-v1 WOW-v1"; `x` →
+  "Invalid choice"; no `.cfg-*`/`.build-*` left; `config/` untouched.
+- Follow-up F-9 (user): `make clear` to clean the firmware. AC-29. Evidence, only on a fake
+  `firmware/` in the scratchpad (`make -f <repo>/Makefile -C <scratch> clear`; the real folder
+  was never cleared): `n` and no input → "Cancelled: nothing deleted", all 3 entries (incl.
+  `.build-abc`) kept; `y` → contents removed, folder kept; rerun → "already empty"; `YES=1` →
+  deletes without asking, hidden `.cfg-1` included.
+- Follow-up F-10 (user): a Guide tab with all the documentation. AC-30. `web/index.html` only:
+  `Editor | Guide` segmented switch, `#editor-view` wrapper, static `<article id="guide-view">`
+  (flow diagram, concepts, editor, bindings, the 5 make commands with options/examples,
+  workflows, troubleshooting). Facts cross-checked against the code (port 8058 / `PORT`,
+  `FLASH_TIMEOUT` 120 s, `REF ?= HEAD`, `SIDE ?= left`, `ensureBase` on start). Evidence (Chrome,
+  scratch copy): unsaved edit (ESC→F13) survives Editor → Guide → Editor; `#g-trouble`,
+  `#guide` and a real reload on `#g-bindings` open the guide at the section; all TOC links resolve;
+  dark and light screenshots. Fixed during the check: the workflow example used
+  `git commit -am` (would commit unrelated changes) → explicit `git add config/lily58.keymap`;
+  section links were rewritten to `#guide` on load → now kept and scrolled to.
+- Follow-up F-11 (user): nicer "How it fits together" graphic. The ASCII `<pre>` became an
+  HTML/CSS flow (nodes by kind: editor action, command, file; fork/merge brackets; arrows;
+  legend; `role="img"` + `aria-label`). Same content; AC-30 unchanged. Evidence: dark and light
+  screenshots on a scratch copy; tests 20 pass. **Unverified**: the narrow-window layout
+  (≤640 px stacks the lanes); `resize_window` did not change the viewport (innerWidth stayed 1512).

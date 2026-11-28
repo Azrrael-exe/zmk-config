@@ -177,3 +177,43 @@ approved with its plan.
   or `build.yaml` differ from `HEAD`. A failing target stops the build with the west error and a
   non-zero exit. If Docker is not running it says so and exits without building.
 - Out of scope: installing/starting Docker for the user, flashing, replacing CI.
+
+## Iteration 6 (2026-11-27): guided flashing
+
+Feedback (user, in session): automate uploading the firmware; pressing reset is fine, but the CLI
+must guide step by step. New requirement; approved with its plan.
+
+- **AC-26**: When I run `make flash [SIDE=left|right|both] [DIR=firmware/<folder>]`, the CLI shows
+  the layout being flashed (from `layout.txt`; default DIR = newest `firmware/*/` with a
+  `layout.txt`) and, per half, numbered steps: connect the half, double-tap reset, then it waits
+  for `/Volumes/NICENANO`, copies that half's `.uf2` and waits for the drive to disappear
+  (reboot), confirming each step. Default SIDE is `left`. It fails with a clear message when the
+  folder or `.uf2` is missing, or when the drive does not appear within 2 minutes; Ctrl+C cancels.
+  With `both`, it flashes left, then right, and waits for the first drive to go away before the second.
+  ~~AC-26~~ superseded by AC-27 (user asked to choose the build; same session, before commit).
+- **AC-27**: As AC-26, except that when `DIR` is not given the CLI lists every `firmware/*/` folder
+  with a `layout.txt`, newest first and numbered, showing layout, commit, source (local / CI),
+  dirty and date, and asks `Select a build [1]:`. Enter or no input picks 1 (newest); an invalid
+  choice fails with a clear message and copies nothing; `DIR=` skips the menu.
+- ~~AC-25~~ superseded by AC-28 (user asked `make build` to follow the same menu logic).
+- **AC-28**: As AC-25, except that `make build` first lists, numbered: `1) config` (working-tree
+  `config/lily58.keymap`, labelled with the version it matches or `unversioned`), then every saved
+  version (`layouts/<name>/vNNN.keymap`, base first, newest version first within a layout) with
+  its date and note, and asks `Select a layout to build [1]:` (Enter / no input → 1; invalid →
+  clear error, nothing built). `LAYOUT=<name>-v<N>` or `LAYOUT=config` skips the menu. The chosen
+  keymap is compiled with the working-tree `lily58.conf`, `west.yml` and `build.yaml`; output
+  `firmware/<name>-v<N>-local-<sha7>[-dirty]/`, and `layout.txt` adds `source:` (keymap file used).
+  `-dirty` for a saved version: `config/lily58.conf`, `config/west.yml` or `build.yaml` differ
+  from `HEAD`; for the working tree: `config/` or `build.yaml` differ.
+- **AC-29** (user: "a clear command that cleans the firmware"): `make clear` lists what is in
+  `firmware/` (including hidden temp folders) and asks `Delete all of it? [y/N]`; only `y`/`yes`
+  deletes the contents of `firmware/` (the folder stays); anything else, or no input, cancels and
+  deletes nothing. An empty `firmware/` says so. `YES=1` skips the question. Out of scope: the
+  Docker volume `zmk-workspace` and `layouts/`.
+- **AC-30** (user: "a new tab in the UI with all the documentation of what can be done and how,
+  with each command"): the header has an `Editor | Guide` switch; `Guide` shows the documentation
+  and `Editor` the editor without reloading (drafts kept). `#guide` or `#g-<section>` in the URL
+  opens the guide (at that section). The guide covers concepts, every editor action, a bindings
+  cheat sheet, each make command (`ui`, `build`, `flash`, `firmware`, `clear`) with what it does,
+  its options and an example, end-to-end workflows, and troubleshooting.
+- Out of scope: entering the bootloader by software or by key, detecting which half is connected.
