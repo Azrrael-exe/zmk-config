@@ -225,3 +225,34 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
   Native `title` tooltips on every control, key and layer tab. Evidence: all 17 static/dynamic
   titles present (JS check), key/badge titles switch between read-only and editable, button on a
   scratch copy → keymap byte-identical to `tip/v002.keymap`. Tests 19 pass.
+
+## Iteration 4 (2026-11-27): firmware → layout version
+
+- Feedback F-4 (user): know which layout a compiled firmware corresponds to; chosen "at download
+  time". New AC-24 in the spec.
+- Changes: `findVersion(root, text)` extracted in `web/server.js` (also used by `GET /api/layouts`),
+  `web/which-layout.js` CLI, `make firmware [REF=<commit>]`.
+- Evidence: `node --test web/*.test.js` 20 pass (new `findVersion` test). `make firmware` on
+  unpushed `9669318` → "No successful CI run for 9669318…", exit 2, nothing downloaded.
+  `REF=nope` → "Unknown commit". `make firmware REF=b16df65` → `firmware/base-v1-b16df65/` with the
+  3 `.uf2` and `layout.txt` (layout base-v1, commit, run 46085362018); left `.uf2` identical to
+  `firmware/b16df65/`.
+
+## Iteration 5 (2026-11-27): local builds with Docker
+
+- Feedback F-5 (user): build locally without GitHub; chosen Docker. New AC-25 in the spec.
+- Changes: `scripts/build-local.sh` (host side + `--inside` container side mirroring ZMK v0.3
+  `build-user-config.yml`: `west init -l config`, `west update`, `west zephyr-export`, `west build`
+  per `build.yaml` entry), `make build`. Workspace cached in Docker volume `zmk-workspace`.
+- Evidence (Docker 29.3.1 aarch64, image `zmkfirmware/zmk-build-arm:stable`, tree `9669318`):
+  - Docker stopped → "Docker is not running…", exit 2.
+  - First build (image + Zephyr download): 186 s → `firmware/base-v1-local-9669318/`; the 3 `.uf2`
+    are **byte-identical** to CI's build of `b16df65` (same keymap).
+  - Cached rebuild: ~21 s. Uncommitted keymap edit → `unversioned-local-9669318-dirty/`, `dirty: yes`.
+  - Broken keymap (`&kp NOT_A_KEY`) → exit 2, devicetree error pointing at `lily58.keymap:32`.
+- Defect found and fixed: a failed build wrote into the final folder, which could keep older
+  `.uf2` under a valid-looking name. Now builds go to `firmware/.build-*` and are moved into place
+  only on success (temp removed on failure); re-verified: failed build leaves no output, clean
+  build still byte-identical to CI.
+- Limit: two different uncommitted states of the same commit share the `-dirty` folder name; the
+  latest successful build wins.
