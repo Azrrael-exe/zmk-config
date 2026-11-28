@@ -51,6 +51,12 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
   separate index. "Applied" is computed by the server by byte comparison of
   `config/lily58.keymap` with every version. Rejected: git commits per save (app writing
   commits), a JSON index (second file to keep in sync).
+- **DEC-5 (accepted 2026-11-27, iteration 3, with the stage 7 plan).** `base` is a frozen
+  snapshot (`layouts/base/v001.keymap`, exact copy of the keymap, no header) created at server
+  start if missing, read-only on server (403) and UI. Rejected: a live view of the keymap file
+  (changes on every Apply, so nothing to go back to). Supersedes the Keyboard view of stage 6
+  and removes `GET /api/keymap`. When several versions are byte-identical to the keymap, the
+  first listed (base) is reported as applied.
 - **DEC-4 (accepted 2026-11-27, iteration 2).** API: `/api/variants` and `PUT /api/keymap`
   are removed; replaced by `GET /api/layouts`, `GET /api/layouts/<name>/<v>`,
   `POST /api/layouts/<name>` (server assigns the next version) and `POST /api/apply`
@@ -74,7 +80,8 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
 
   PUT bodies must pass `parse()` (400 with its message, file untouched). Host must be
   `127.0.0.1:<port>` or `localhost:<port>` (403 otherwise). Unknown routes → 404.
-  Iteration 2 routes (stage 5; the variant routes and `PUT /api/keymap` above are removed in stage 6):
+  Iteration 2 routes (stage 5). Stage 6 removed `/api/variants*` and `PUT /api/keymap`: the only
+  writer of `config/lily58.keymap` is now `POST /api/apply`; `GET /api/keymap` stays.
 
   | Route | Result |
   |---|---|
@@ -155,4 +162,49 @@ Regression boundary: `config/lily58.keymap` must still build in CI after an Appl
   0 fail (Node v25.9.0, uncommitted on `59c1554`). Server side of AC-15, 16, 17, 19 covered.
   Added during implementation: Origin + JSON content-type guard (POST would otherwise be
   open to cross-site simple requests).
-- Next action: user reviews stage 5 and decides on committing; then stage 6 plan (UI).
+- Stage 5 committed (`450444d`).
+- Stage 6 (UI): completed, awaiting review. `web/index.html` keeps one in-memory draft per
+  layout (`Map`), a read-only Keyboard document, layout dropdown with `•` for dirty drafts,
+  history select, New layout / Save version / Apply. Tests: `node --test web/*.test.js` 17 pass
+  (3 tests of superseded AC-8/AC-9 routes replaced by one asserting those routes are 404), also
+  17 pass with `TZ=Pacific/Kiritimati`.
+- Stage 6 manual evidence (Chrome driven by Claude, server rooted at a scratch copy, uncommitted
+  on `1234c5a`, 2026-11-27):
+
+  | AC | Observation | Status |
+  |---|---|---|
+  | AC-13 | Dropdown: `Keyboard — …`, `gaming`, `work`; first open of a layout loads its latest version | passed |
+  | AC-14 | Edited work (ESC→F13), switched to gaming (ESC→F14), back to work: F13 kept; `gaming •`, `work •`; no file written | passed |
+  | AC-15 | Keyboard: edit controls disabled, keys not draggable, "not from a saved version"; after Apply "applied: work v3" | passed |
+  | AC-16 | `gaming` and `work` created → `layouts/<name>/v001.keymap`; second `gaming` → "layout gaming already exists" | passed |
+  | AC-17 | Save with note → `work v2`, header `// layout: work v2 (…): esc to f13`; v001 checksum unchanged | passed |
+  | AC-18 | History lists v2 (note) and v1; opened v1, edited Q→F15, result became v3 (F15, no F13) | passed |
+  | AC-19 | Apply with unsaved edits saved v3 first; scratch `config/lily58.keymap` byte-identical to `work/v003.keymap` | passed |
+  | AC-12 | Synthetic `beforeunload` cancelled while `gaming` dirty | passed |
+
+- Bug found and fixed: version dates used UTC (`toISOString`), showing tomorrow in the evening;
+  now local date (`toLocaleDateString('sv-SE')`), test oracle built from local date parts.
+- Stage 6 review: user ran it locally (`node web/server.js`) and gave iteration 3 feedback.
+
+## Iteration 3 (2026-11-27)
+
+- Feedback F-2 (split halves, new requirement) and F-3 (frozen read-only base, changed
+  requirement) from the user while testing stage 6. Spec Iteration 3: AC-13 → AC-20,
+  AC-15 → AC-21 + AC-22, new AC-23. DEC-5.
+- Stage 7: server `ensureBase` (called before `listen`), `POST /api/layouts/base` 403, base
+  listed first, `GET /api/keymap` removed; page opens on `base`, read-only controls, applied
+  line, spacer column between halves. Tests: `node --test web/*.test.js` 19 pass.
+- Stage 7 manual evidence (Chrome, scratch copy, uncommitted on `1234c5a`):
+
+  | AC | Observation | Status |
+  |---|---|---|
+  | AC-20 | Page opens on `base (read-only)`, listed first | passed |
+  | AC-21 | Edit/layer/Save disabled, keys not draggable; server test: 403 and snapshot never rewritten | passed |
+  | AC-22 | Line shows `applied base v1`; after applying `test v2` shows `applied test v2`; applying `base` restored the keymap byte for byte (`cmp`) | passed |
+  | AC-23 | 59 px gap between keys 42 and 43; thumbs split 4/4 | passed |
+  | AC-16 | `test` created from base → v001 | passed |
+
+- Real repo: server restarted; `layouts/base/v001.keymap` created, equal to `config/lily58.keymap`
+  (`b16df65`). `layouts/WOW/` was created by the user while testing; it is left alone.
+- Next action: user reviews stages 6–7 and decides on committing (and on committing `layouts/`);
+  AC-11 flash still pending.
