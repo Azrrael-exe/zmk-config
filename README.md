@@ -36,14 +36,15 @@ The artifact contains:
 
 ## Flash
 
-For each half:
+`make flash` guides you through both halves (`make flash SIDE=left` for one). By hand, for each half:
 
-1. Connect it over USB.
-2. Double-tap the reset button. A drive named `NICENANO` mounts.
-3. Copy the matching `.uf2` onto the drive. The controller reboots by itself.
+1. Disconnect its battery (unplug it or switch it off). Flashing with the battery connected can fail.
+2. Connect it over USB.
+3. Double-tap the reset button. A drive named `NICENANO` mounts.
+4. Copy the matching `.uf2` onto the drive. The controller reboots by itself.
    On macOS a "disk not ejected properly" warning is expected and harmless.
 
-After a keymap change, only the left half needs reflashing. Reflash both halves when you change ZMK version, `.conf` options or `build.yaml`.
+After a keymap change, only the left half needs reflashing (`make flash SIDE=left`). Reflash both halves when you change ZMK version, `.conf` options or `build.yaml`.
 
 ## Daily use
 

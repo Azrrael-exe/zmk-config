@@ -1,7 +1,7 @@
 .PHONY: ui firmware build flash clear
 
 REF ?= HEAD
-SIDE ?= left
+SIDE ?= both
 DIR ?=
 LAYOUT ?=
 YES ?=
@@ -16,7 +16,7 @@ ui:
 build:
 	@scripts/build-local.sh "$(LAYOUT)"
 
-# Guided flashing: make flash [SIDE=left|right|both] [DIR=firmware/<folder>] (default: newest build).
+# Guided flashing: make flash [SIDE=both|left|right] [DIR=firmware/<folder>] (defaults: both halves, newest build).
 flash:
 	@scripts/flash.sh "$(SIDE)" "$(DIR)"
 

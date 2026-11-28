@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Guided flashing of the Lily58 halves through the nice!nano UF2 bootloader. Run via `make flash`.
-# Usage: scripts/flash.sh [left|right|both] [firmware-folder]
+# Usage: scripts/flash.sh [both|left|right] [firmware-folder] (default: both)
 # Default folder: the newest firmware/*/ with a layout.txt (from make build or make firmware).
 set -euo pipefail
 
 MOUNT=${NICENANO:-/Volumes/NICENANO}  # knob: point it at a folder to test without hardware
 TIMEOUT=${FLASH_TIMEOUT:-120}         # seconds to wait for the drive after the reset
-side=${1:-left}
+side=${1:-both}
 dir=${2:-}
 
 cd "$(dirname "$0")/.."
@@ -65,18 +65,20 @@ flash_half() {
   uf2="$dir/lily58_$side-nice_nano_v2-zmk.uf2"
   echo
   echo "== $SIDE half ($n/${#sides[@]}) =="
+  echo "Step 1/4    Disconnect the battery of the $SIDE half (unplug it or switch it off):"
+  echo "            flashing with the battery connected can fail."
   if [ -d "$MOUNT" ]; then
-    echo "Step 1-2    NICENANO is already mounted: assuming it is the $SIDE half."
+    echo "Step 2-3    NICENANO is already mounted: assuming it is the $SIDE half."
   else
-    echo "Step 1/3    Connect the $SIDE half by USB (a data cable, not charge-only)."
-    echo "Step 2/3    Double-tap its reset button. Waiting for NICENANO... (Ctrl+C to cancel)"
+    echo "Step 2/4    Connect the $SIDE half by USB (a data cable, not charge-only)."
+    echo "Step 3/4    Double-tap its reset button. Waiting for NICENANO... (Ctrl+C to cancel)"
     wait_drive present "$TIMEOUT" || {
       echo "            ✗ NICENANO did not appear within ${TIMEOUT}s. Check the cable and double-tap reset quickly."
       exit 1
     }
   fi
   echo "            ✓ NICENANO mounted ($(grep -m1 '^Board-ID' "$MOUNT/INFO_UF2.TXT" 2>/dev/null || echo 'Board-ID unknown'))"
-  echo "Step 3/3    Copying $(basename "$uf2")..."
+  echo "Step 4/4    Copying $(basename "$uf2")..."
   # -X: macOS 14+ fails copying extended attributes to UF2 drives.
   cp -X "$uf2" "$MOUNT/" || echo "            ! cp reported an error (common if the board rebooted while writing)"
   if wait_drive absent 30; then

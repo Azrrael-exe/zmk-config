@@ -341,12 +341,12 @@ make build LAYOUT=gaming-v2</code></pre>
     <div class="cmd">
       <h3><code>make flash</code> — guided flashing</h3>
       <p>Shows a menu of the builds in <code>firmware/</code> (newest first; Enter picks the newest), prints its <code>layout.txt</code>,
-        then guides you: connect the half, double-tap reset, it waits for the <code>NICENANO</code> drive (up to 2 min), copies the
-        right <code>.uf2</code> and confirms the reboot.</p>
-      <p>Options: <code>SIDE=left</code> (default) · <code>right</code> · <code>both</code>; <code>DIR=firmware/&lt;folder&gt;</code> skips the menu.
-        Keymap changes only need the <b>left</b> half; flash both after changing <code>.conf</code>, <code>build.yaml</code> or the ZMK version.</p>
+        then guides you through each half: <b>disconnect its battery</b> (flashing with it connected can fail), connect it by USB,
+        double-tap reset, it waits for the <code>NICENANO</code> drive (up to 2 min), copies the right <code>.uf2</code> and confirms the reboot.</p>
+      <p>Options: <code>SIDE=both</code> (default) · <code>left</code> · <code>right</code>; <code>DIR=firmware/&lt;folder&gt;</code> skips the menu.
+        Keymap changes only need the <b>left</b> half (<code>SIDE=left</code>); flash both after changing <code>.conf</code>, <code>build.yaml</code> or the ZMK version.</p>
 <pre><code>make flash
-make flash SIDE=both
+make flash SIDE=left
 make flash DIR=firmware/base-v1-b16df65</code></pre>
     </div>
 
@@ -379,8 +379,8 @@ make firmware  # once CI is green
 make flash</code></pre>
     <h3>Go back to the original keymap</h3>
     <p>Select <code>base</code>, then <b>Set as config keymap</b> (and commit), or simply <code>make build LAYOUT=base-v1</code> and <code>make flash</code>.</p>
-    <h3>Flash both halves</h3>
-    <p>Only needed after changing <code>config/lily58.conf</code>, <code>build.yaml</code> or the ZMK version: <code>make flash SIDE=both</code>.</p>
+    <h3>Flash only the left half</h3>
+    <p><code>make flash</code> flashes both halves. After a keymap-only change the left half is enough: <code>make flash SIDE=left</code>.</p>
 
     <h2 id="g-trouble">Troubleshooting</h2>
     <table>
