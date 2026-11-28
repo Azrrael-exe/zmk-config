@@ -150,3 +150,30 @@ Feedback while testing iteration 2 locally (user, in session), approved with the
 
 ### Out of scope (iteration 3)
 Re-snapshotting `base` from the app (delete `layouts/base/` and restart the server to do it).
+
+## Iteration 4 (2026-11-27): know which layout a firmware was built from
+
+Feedback (user, in session): "I want to know which layout a compiled version corresponds to";
+chosen: at download time, local, no CI change. New requirement; approved with its plan.
+
+- **AC-24**: Given a commit (default `HEAD`, or `REF=<commit>`) with a successful CI run, when I
+  run `make firmware`, then the run's `firmware` artifact is downloaded to
+  `firmware/<layout>-v<N>-<sha7>/` (e.g. `firmware/base-v1-b16df65/`) with a `layout.txt` naming
+  layout, version, commit and run URL. The layout is the saved version byte-identical to
+  `config/lily58.keymap` at that commit; if none matches, the folder is `unversioned-<sha7>`.
+  Without a successful run for that commit it fails with a clear message and downloads nothing.
+- Out of scope: renaming CI artifacts, showing builds in the editor, identifying the layout from
+  the keyboard itself.
+
+## Iteration 5 (2026-11-27): local builds with Docker
+
+Feedback (user, in session): "build locally without GitHub"; chosen: Docker. New requirement;
+approved with its plan.
+
+- **AC-25**: Given Docker is running, when I run `make build`, then every target of `build.yaml`
+  is compiled from the working tree with the CI image (`zmkfirmware/zmk-build-arm:stable`), and
+  the `.uf2` files (same names as CI's) land in `firmware/<layout>-v<N>-local-<sha7>[-dirty]/`
+  with a `layout.txt` (layout, commit, local docker build, dirty yes/no). `-dirty` when `config/`
+  or `build.yaml` differ from `HEAD`. A failing target stops the build with the west error and a
+  non-zero exit. If Docker is not running it says so and exits without building.
+- Out of scope: installing/starting Docker for the user, flashing, replacing CI.
