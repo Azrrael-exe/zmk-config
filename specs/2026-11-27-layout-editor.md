@@ -125,3 +125,28 @@ reload, git commits from the app.
 |---|---|
 | AC-15 (applied detection), 16 (name rule), 17, 19 (server side) | `node --test web/*.test.js` |
 | AC-13, 14, 15, 16, 18, 19 (UI) | Manual check in the browser against a scratch copy of the repo |
+
+## Iteration 3 (2026-11-27): protected base layout, split halves
+
+Feedback while testing iteration 2 locally (user, in session), approved with the stage 7 plan:
+- F-2 "separate the two halves graphically" → new requirement.
+- F-3 "a base layout equal to the current config keymap, not modifiable, always a base to go
+  back to" → changed requirement: the live read-only Keyboard view becomes a frozen `base`.
+
+### Requirement history
+- ~~AC-13~~ superseded by AC-20; ~~AC-15~~ superseded by AC-21 + AC-22. Others unchanged
+  ("what is on screen" in AC-16 is now `base` or a draft).
+
+### New acceptance criteria
+- **AC-20**: The dropdown lists `base` first, then every other layout; on page load `base` is selected.
+- **AC-21**: When the server starts and `layouts/base/` has no version, `layouts/base/v001.keymap`
+  is created as a byte-for-byte copy of `config/lily58.keymap`. `base` is read-only: edit,
+  layer and Save controls are disabled, and the server refuses new versions of `base` (403).
+  An existing base is never rewritten, even if `config/` changes later.
+- **AC-22**: A status line always shows `config/lily58.keymap: applied <layout> vN` or
+  `not from a saved version`. Applying `base` restores `config/lily58.keymap` to it byte for byte.
+- **AC-23**: The board shows a visible gap between the left half (keys 0–5, 12–17, 24–29,
+  36–42, 50–53) and the right half.
+
+### Out of scope (iteration 3)
+Re-snapshotting `base` from the app (delete `layouts/base/` and restart the server to do it).
