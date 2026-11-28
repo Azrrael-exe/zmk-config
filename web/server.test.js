@@ -1,10 +1,10 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer } from './server.js';
+import { createServer, ensureBase } from './server.js';
 
 const root = mkdtempSync(join(tmpdir(), 'layout-editor-'));
 const keymapFile = join(root, 'config', 'lily58.keymap');
@@ -26,40 +26,15 @@ after(() => {
 
 const put = (path, body) => fetch(base + path, { method: 'PUT', body });
 
-test('GET /api/keymap returns the keymap', async () => {
-  const res = await fetch(`${base}/api/keymap`);
-  assert.equal(res.status, 200);
-  assert.equal(await res.text(), original);
-});
-
-test('AC-9: PUT /api/keymap writes a valid keymap and refuses an invalid one', async () => {
-  const edited = original.replace('&kp ESC', '&kp Q');
-  assert.equal((await put('/api/keymap', edited)).status, 204);
-  assert.equal(readFileSync(keymapFile, 'utf8'), edited);
-
-  const res = await put('/api/keymap', original.replace('&kp TAB', ''));
-  assert.equal(res.status, 400);
-  assert.match(await res.text(), /57 bindings/);
-  assert.equal(readFileSync(keymapFile, 'utf8'), edited);
-});
-
-test('AC-8: save, list and open a variant', async () => {
-  assert.deepEqual(await (await fetch(`${base}/api/variants`)).json(), []);
-  assert.equal((await put('/api/variants/gaming', original)).status, 204);
-  assert.equal(readFileSync(join(root, 'layouts', 'gaming.keymap'), 'utf8'), original);
-  assert.deepEqual(await (await fetch(`${base}/api/variants`)).json(), ['gaming']);
-  const res = await fetch(`${base}/api/variants/gaming`);
-  assert.equal(res.status, 200);
-  assert.equal(await res.text(), original);
-  assert.equal((await fetch(`${base}/api/variants/missing`)).status, 404);
-});
-
-test('AC-8: invalid variant names are rejected and nothing is written', async () => {
-  for (const name of ['bad%20name', '..%2Fx', 'a.b']) {
-    assert.equal((await put(`/api/variants/${name}`, original)).status, 400, name);
-  }
-  assert.deepEqual(readdirSync(join(root, 'layouts')), ['gaming.keymap']);
-  assert.ok(!existsSync(join(root, 'x.keymap')));
+// AC-8 and AC-9 were superseded in iteration 2 (spec): config/lily58.keymap is only written by
+// POST /api/apply from a saved version, and variants became versioned layouts.
+test('superseded write routes are gone', async () => {
+  assert.equal((await put('/api/keymap', original.replace('&kp ESC', '&kp Q'))).status, 404);
+  assert.equal((await fetch(`${base}/api/keymap`)).status, 404); // only the removed Keyboard view used it
+  assert.equal(readFileSync(keymapFile, 'utf8'), original);
+  assert.equal((await fetch(`${base}/api/variants`)).status, 404);
+  assert.equal((await put('/api/variants/gaming', original)).status, 404);
+  assert.equal(existsSync(join(root, 'layouts')), false);
 });
 
 test('serves only whitelisted files', async () => {
@@ -86,7 +61,8 @@ test('refuses requests with a foreign Host header', async () => {
 const post = (path, body, headers = {}) =>
   fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 const layoutFile = (name, v) => join(root, 'layouts', name, `v${String(v).padStart(3, '0')}.keymap`);
-const today = new Date().toISOString().slice(0, 10);
+const now = new Date(); // local date, independent of how the server formats it
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 test('AC-16/17: create a layout and save versions with notes', async () => {
   const res = await post('/api/layouts/work', { text: original, create: true });
@@ -146,4 +122,30 @@ test('writes require JSON from the same origin', async () => {
   assert.equal(plain.status, 415);
   assert.equal((await post('/api/apply', { name: 'work', version: 1 }, { Origin: 'http://evil.example' })).status, 403);
   assert.equal((await post('/api/apply', { name: 'work', version: 1 }, { Origin: base })).status, 204);
+});
+
+// --- Iteration 3: protected base layout ---
+
+test('AC-21: ensureBase snapshots the keymap once and never rewrites it', async () => {
+  const snapshot = readFileSync(keymapFile, 'utf8');
+  await ensureBase(root);
+  assert.equal(readFileSync(layoutFile('base', 1), 'utf8'), snapshot);
+  writeFileSync(keymapFile, snapshot.replace('&kp TAB', '&kp Q'));
+  await ensureBase(root);
+  assert.equal(readFileSync(layoutFile('base', 1), 'utf8'), snapshot);
+  assert.equal(existsSync(layoutFile('base', 2)), false);
+});
+
+test('AC-21: base is read-only on the server', async () => {
+  assert.equal((await post('/api/layouts/base', { text: original })).status, 403);
+  assert.equal((await post('/api/layouts/base', { text: original, create: true })).status, 403);
+  assert.equal(existsSync(layoutFile('base', 2)), false);
+});
+
+test('AC-20/22: base is listed first and applying it restores the keymap', async () => {
+  const { layouts } = await (await fetch(`${base}/api/layouts`)).json();
+  assert.deepEqual(layouts.map((l) => l.name), ['base', 'work']);
+  assert.equal((await post('/api/apply', { name: 'base', version: 1 })).status, 204);
+  assert.equal(readFileSync(keymapFile, 'utf8'), readFileSync(layoutFile('base', 1), 'utf8'));
+  assert.deepEqual((await (await fetch(`${base}/api/layouts`)).json()).applied, { name: 'base', version: 1 });
 });

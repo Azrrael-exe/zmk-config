@@ -2,7 +2,7 @@
 // Run from the repo: `node web/server.js` (PORT env var overrides 8058).
 
 import http from 'node:http';
-import { readFile, writeFile, readdir, mkdir, copyFile } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, copyFile, constants } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse, withHeader, readHeader } from './keymap.js';
 
@@ -10,11 +10,11 @@ const STATIC = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/keymap.js': ['keymap.js', 'text/javascript; charset=utf-8'],
 };
-const VARIANT = /^\/api\/variants\/([A-Za-z0-9_-]+)$/;
 const LAYOUT = /^\/api\/layouts\/([A-Za-z0-9_-]+)(?:\/(\d+))?$/;
 const NAME = /^[A-Za-z0-9_-]+$/;
 const TEXT = 'text/plain; charset=utf-8';
 const JSON_TYPE = 'application/json';
+const BASE = 'base'; // read-only snapshot of config/lily58.keymap taken at first start
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const noDir = (err) => (err.code === 'ENOENT' ? [] : Promise.reject(err));
@@ -24,6 +24,15 @@ const versionFile = (dir, version) => join(dir, `v${String(version).padStart(3, 
 async function versionsOf(dir) {
   const files = await readdir(dir).catch(noDir);
   return files.map((f) => /^v(\d+)\.keymap$/.exec(f)?.[1]).filter(Boolean).map(Number).sort((a, b) => a - b);
+}
+
+// Creates layouts/base/v001.keymap as an exact copy of the keymap if base has no version yet.
+// An existing base is never touched: it is the layout to go back to.
+export async function ensureBase(root) {
+  const dir = join(root, 'layouts', BASE);
+  if ((await versionsOf(dir)).length) return;
+  await mkdir(dir, { recursive: true });
+  await copyFile(join(root, 'config', 'lily58.keymap'), versionFile(dir, 1), constants.COPYFILE_EXCL);
 }
 
 async function readBody(req) {
@@ -51,20 +60,8 @@ export function createServer(root) {
       res.writeHead(status, { 'Content-Type': type });
       res.end(body);
     };
-    // Only refuse-able content is written: the keymap must parse, or the file stays as it was.
-    const save = async (file) => {
-      const text = await readBody(req);
-      try {
-        parse(text);
-      } catch (err) {
-        return send(400, err.message);
-      }
-      await writeFile(file, text);
-      send(204);
-    };
-
     try {
-      // Blocks DNS rebinding; writes are PUT, so cross-site pages also need a CORS preflight we never answer.
+      // Blocks DNS rebinding and cross-site requests (writes also require JSON, see readJson).
       const { port } = server.address();
       if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return send(403, 'forbidden host');
       if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) return send(403, 'forbidden origin');
@@ -74,24 +71,20 @@ export function createServer(root) {
         const [file, type] = STATIC[path];
         return send(200, await readFile(join(import.meta.dirname, file)), type);
       }
-      if (path === '/api/keymap') {
-        if (req.method === 'GET') return send(200, await readFile(keymapFile));
-        if (req.method === 'PUT') return await save(keymapFile);
-      }
       // ponytail: reads every version file on each listing; add an index if layouts grow to hundreds of versions.
       if (path === '/api/layouts' && req.method === 'GET') {
         const keymap = await readFile(keymapFile, 'utf8');
         const dirs = (await readdir(layoutsDir, { withFileTypes: true }).catch(noDir))
           .filter((d) => d.isDirectory() && NAME.test(d.name))
           .map((d) => d.name)
-          .sort();
+          .sort((a, b) => (b === BASE) - (a === BASE) || a.localeCompare(b));
         let applied = null;
         const layouts = [];
         for (const name of dirs) {
           const versions = [];
           for (const version of await versionsOf(join(layoutsDir, name))) {
             const text = await readFile(versionFile(join(layoutsDir, name), version), 'utf8');
-            if (text === keymap) applied = { name, version };
+            if (!applied && text === keymap) applied = { name, version }; // identical versions: first listed wins (base)
             versions.push({ version, ...(readHeader(text) ?? { date: '', note: '' }) });
           }
           layouts.push({ name, versions });
@@ -104,6 +97,7 @@ export function createServer(root) {
         const dir = join(layoutsDir, name);
         if (req.method === 'GET' && version) return send(200, await readFile(versionFile(dir, Number(version))));
         if (req.method === 'POST' && !version) {
+          if (name === BASE) return send(403, 'base is read-only: create a new layout from it');
           const { text, note = '', create = false } = await readJson(req);
           if (typeof text !== 'string') return send(400, 'text must be a string');
           try {
@@ -114,7 +108,7 @@ export function createServer(root) {
           const existing = await versionsOf(dir);
           if (create && existing.length) return send(409, `layout ${name} already exists`);
           const next = (existing.at(-1) ?? 0) + 1;
-          const out = withHeader(text, { name, version: next, date: new Date().toISOString().slice(0, 10), note });
+          const out = withHeader(text, { name, version: next, date: new Date().toLocaleDateString('sv-SE'), note });
           await mkdir(dir, { recursive: true });
           await writeFile(versionFile(dir, next), out, { flag: 'wx' }); // versions are never overwritten
           return send(201, JSON.stringify({ version: next, text: out }), JSON_TYPE);
@@ -125,21 +119,6 @@ export function createServer(root) {
         if (!NAME.test(String(name)) || !Number.isInteger(version) || version < 1) return send(400, 'name and version required');
         await copyFile(versionFile(join(layoutsDir, name), version), keymapFile);
         return send(204);
-      }
-      if (path === '/api/variants' && req.method === 'GET') {
-        const files = await readdir(layoutsDir).catch((err) => (err.code === 'ENOENT' ? [] : Promise.reject(err)));
-        const names = files.filter((f) => f.endsWith('.keymap')).map((f) => f.slice(0, -'.keymap'.length)).sort();
-        return send(200, JSON.stringify(names), 'application/json');
-      }
-      if (path.startsWith('/api/variants/')) {
-        const name = VARIANT.exec(path)?.[1];
-        if (!name) return send(400, 'variant names may only use letters, digits, - and _');
-        const file = join(layoutsDir, `${name}.keymap`);
-        if (req.method === 'GET') return send(200, await readFile(file));
-        if (req.method === 'PUT') {
-          await mkdir(layoutsDir, { recursive: true });
-          return await save(file);
-        }
       }
       send(404, 'not found');
     } catch (err) {
@@ -154,7 +133,9 @@ export function createServer(root) {
 
 if (import.meta.main) {
   const port = Number(process.env.PORT) || 8058;
-  createServer(join(import.meta.dirname, '..')).listen(port, '127.0.0.1', () => {
+  const root = join(import.meta.dirname, '..');
+  await ensureBase(root);
+  createServer(root).listen(port, '127.0.0.1', () => {
     console.log(`Layout editor: http://127.0.0.1:${port}/`);
   });
 }
